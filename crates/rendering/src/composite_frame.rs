@@ -184,6 +184,17 @@ mod scissor_tests {
     }
 
     #[test]
+    fn an_enabled_shadow_without_a_finite_falloff_keeps_the_full_draw() {
+        let mut card = card();
+        card.shadow = 100.0;
+        card.shadow_opacity = 75.0;
+        assert_eq!(card.scissor(TARGET), None);
+        card.shadow = f32::MAX;
+        card.shadow_size = f32::MAX;
+        assert_eq!(card.scissor(TARGET), None);
+    }
+
+    #[test]
     fn full_frame_motion_blur_and_invalid_geometry_keep_the_full_draw() {
         let mut card = card();
         for mode in [1.0, 2.0] {
@@ -904,8 +915,13 @@ impl CompositeVideoFrameUniforms {
         // both percentages of the shorter half-side scaled by shadow strength.
         // A moving card can trail a shadow beyond that, so keep its full draw.
         let half_side = (right - left).min(bottom - top) * 0.5;
-        let shadow =
-            half_side * (self.shadow / 100.0) * ((self.shadow_size + self.shadow_blur) / 100.0);
+        let strength = self.shadow / 100.0;
+        let shadow = strength * (self.shadow_size / 100.0) * half_side
+            + strength * (self.shadow_blur / 100.0) * half_side;
+        // A zero-width falloff divides by zero in the shader's smoothstep.
+        if !shadow.is_finite() || (self.shadow > 0.0 && shadow < f32::MIN_POSITIVE) {
+            return None;
+        }
         let pad = self.border_width.max(shadow) + 2.0;
         let x = ((left - pad).floor() as u32).min(target.width);
         let y = ((top - pad).floor() as u32).min(target.height);

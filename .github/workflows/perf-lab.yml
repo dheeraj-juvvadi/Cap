@@ -1,4 +1,4 @@
-name: Verify compositor bounds across macOS, Linux and Windows
+name: Validate compositor bounds and zero-radius shadows
 on:
   push:
     branches: [perf-lab/engine-dec15]
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 25
+          fetch-depth: 40
       - uses: ./.github/actions/install-desktop-deps
         if: runner.os == 'Linux'
       - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
@@ -99,7 +99,9 @@ jobs:
           bash scripts/perf-lab/render.sh before
           git restore --source=HEAD -- crates/rendering/src
           bash scripts/perf-lab/render.sh after
+          bash scripts/perf-lab/render-draw.sh build
           bash scripts/perf-lab/render.sh compare
+          bash scripts/perf-lab/render-draw.sh run
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'macOS'
         with:

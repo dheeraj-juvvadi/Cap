@@ -70,7 +70,7 @@ for file in "$bins/surface-before" "$bins/surface-after" "$fixture/recording-met
   fi
 done
 
-export CAP_RENDER_DYLIB_PATH="$target/debug:$PWD/target/debug:${DYLD_LIBRARY_PATH:-}"
+export CAP_RENDER_DYLIB_PATH="$target/debug:$PWD/target/debug:$PWD/target/Frameworks/Spacedrive.framework/Libraries:${DYLD_LIBRARY_PATH:-}"
 python3 - "$bins" "$out" "$fixture" <<'PY'
 from pathlib import Path
 import json
