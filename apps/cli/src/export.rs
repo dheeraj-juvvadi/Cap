@@ -2482,7 +2482,10 @@ mod tests {
         let original = std::fs::read(&output).unwrap();
         let prepared = settings.prepare(builder()).await.unwrap();
         assert!(matches!(&prepared, PreparedExport::Mp4(_, base) if base.uses_streaming_audio()));
-        assert!(prepared.export(|_| false).await.is_err());
+        assert_eq!(
+            prepared.export(|_| false).await.unwrap_err(),
+            "Exporter error: Export cancelled"
+        );
         assert_eq!(std::fs::read(&output).unwrap(), original);
 
         let meta = RecordingMeta::load_for_project(project.path()).unwrap();
@@ -2493,10 +2496,11 @@ mod tests {
             "mp4",
         )
         .unwrap();
-        let prepared = settings
-            .prepare(reserved.builder(project.path().to_path_buf()).unwrap())
-            .await
-            .unwrap();
+        let builder_reserved = reserved
+            .builder(project.path().to_path_buf())
+            .unwrap()
+            .with_force_ffmpeg_decoder(true);
+        let prepared = settings.prepare(builder_reserved).await.unwrap();
         assert!(matches!(&prepared, PreparedExport::Mp4(_, base) if !base.uses_streaming_audio()));
         drop(prepared);
         assert_eq!(std::fs::read(&output).unwrap(), original);
@@ -2552,23 +2556,29 @@ mod tests {
         std::fs::write(audio, bytes).unwrap();
 
         let output = project.path().join("render.mp4");
-        let prepared = settings_from_flags(&ExportFlags {
+        let settings = settings_from_flags(&ExportFlags {
             fps: Some(30),
             resolution: Some("64x64".into()),
             ..Default::default()
         })
-        .unwrap()
-        .prepare(
-            ExporterBase::builder(project.path().to_path_buf())
-                .with_force_ffmpeg_decoder(true)
-                .with_output_path(output.clone()),
-        )
-        .await
         .unwrap();
-        let error = prepared.export(|_| true).await.unwrap_err();
+        let prepare = || {
+            settings.prepare(
+                ExporterBase::builder(project.path().to_path_buf())
+                    .with_force_ffmpeg_decoder(true)
+                    .with_output_path(output.clone()),
+            )
+        };
+        let error = prepare().await.unwrap().export(|_| true).await.unwrap_err();
         assert!(error.contains("mic.m4a"), "{error}");
         assert!(error.contains("send-packet"), "{error}");
         assert!(!output.exists());
+
+        std::fs::write(&output, b"previous export").unwrap();
+        let error = prepare().await.unwrap().export(|_| true).await.unwrap_err();
+        assert!(error.contains("mic.m4a"), "{error}");
+        assert!(error.contains("send-packet"), "{error}");
+        assert_eq!(std::fs::read(&output).unwrap(), b"previous export");
     }
 
     #[tokio::test]
