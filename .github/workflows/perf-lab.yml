@@ -1,4 +1,4 @@
-name: Cap media baselines
+name: Cap media baselines on macOS, Linux and Windows
 on:
   push:
     branches: [perf-lab/engine-dec15]
