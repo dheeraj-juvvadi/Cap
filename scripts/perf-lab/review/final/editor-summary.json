@@ -1,0 +1,118 @@
+[
+  {
+    "quality": "full",
+    "pairs": 6,
+    "render_avg_ms": {
+      "before": 6.76,
+      "after": 6.425000000000001,
+      "change_pct": -4.955621301775137,
+      "lower": 4
+    },
+    "render_p95_ms": {
+      "before": 13.015,
+      "after": 13.379999999999999,
+      "change_pct": 2.8044563964656044,
+      "lower": 1
+    },
+    "callback_p95_ms": {
+      "before": 22.9,
+      "after": 22.975,
+      "change_pct": 0.3275109170305823,
+      "lower": 3
+    },
+    "cpu_s": {
+      "before": 1.5950000000000002,
+      "after": 1.64,
+      "change_pct": 2.821316614420044,
+      "lower": 1
+    },
+    "cpu_percent": {
+      "before": 26.0,
+      "after": 27.0,
+      "change_pct": 3.8461538461538547,
+      "lower": 1
+    },
+    "fps": {
+      "before": 59.1,
+      "after": 58.95,
+      "change_pct": -0.25380710659898,
+      "lower": 2
+    },
+    "sum_counts": {
+      "before": {
+        "submitted": 2160,
+        "rendered": 2157,
+        "callback": 2157,
+        "renderer_dropped": 3,
+        "skipped": 0,
+        "send_failures": 0
+      },
+      "after": {
+        "submitted": 2160,
+        "rendered": 2157,
+        "callback": 2157,
+        "renderer_dropped": 3,
+        "skipped": 1,
+        "send_failures": 0
+      }
+    }
+  },
+  {
+    "quality": "half",
+    "pairs": 6,
+    "render_avg_ms": {
+      "before": 5.395,
+      "after": 5.085,
+      "change_pct": -5.746061167747907,
+      "lower": 6
+    },
+    "render_p95_ms": {
+      "before": 10.165,
+      "after": 10.09,
+      "change_pct": -0.7378258730939447,
+      "lower": 3
+    },
+    "callback_p95_ms": {
+      "before": 21.945,
+      "after": 22.025,
+      "change_pct": 0.3645477329687674,
+      "lower": 1
+    },
+    "cpu_s": {
+      "before": 1.605,
+      "after": 1.54,
+      "change_pct": -4.049844236760125,
+      "lower": 4
+    },
+    "cpu_percent": {
+      "before": 26.5,
+      "after": 25.5,
+      "change_pct": -3.7735849056603765,
+      "lower": 3
+    },
+    "fps": {
+      "before": 59.150000000000006,
+      "after": 59.05,
+      "change_pct": -0.16906170752326588,
+      "lower": 3
+    },
+    "sum_counts": {
+      "before": {
+        "submitted": 2160,
+        "rendered": 2160,
+        "callback": 2160,
+        "renderer_dropped": 0,
+        "skipped": 1,
+        "send_failures": 0
+      },
+      "after": {
+        "submitted": 2160,
+        "rendered": 2159,
+        "callback": 2159,
+        "renderer_dropped": 1,
+        "skipped": 2,
+        "send_failures": 0
+      }
+    }
+  }
+]

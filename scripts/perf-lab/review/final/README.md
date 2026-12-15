@@ -33,6 +33,17 @@ Each process handled one variant. The [measurement script](pairs.py) uses a shuf
 
 All 3,120 frame hashes matched in a separate check of both formats, both sizes and both camera settings. This covers visible BGRA bytes or both NV12 planes, omitting row padding. The [isolated 1080p camera draw](draw.jsonl) retained the same 478×478 scissor. The median of 63 paired batches across three invocations changed from 0.581 to 0.208 ms per draw. All 63 pairs were faster.
 
+## Stock editor playback after alignment
+
+On the physical M1 Pro I rebuilt Cap's own `editor-playback-benchmark` from the [base](editor-build-before.txt) and [revised](editor-build-after.txt) sources. The example's SHA-256 matched in both builds. The compiled [executable hashes](editor-bins.txt) were distinct. I ran six fresh-process pairs per size with `--fps 60 --frames 360 --bgra-surface --headless`, reversing process and size order each round. This includes playback scheduling, decoding and the BGRA callback. It excludes the visible editor window. [All 24 runs](editor.jsonl) · [Summary](editor-summary.json) · [Driver](editor.py)
+
+| Quality | Steady mean, ms | Faster pairs | Steady p95, ms | Callback gap p95, ms | Process CPU, s | FPS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | 6.760 → 6.425 | 4/6 | 13.015 → 13.380 | 22.900 → 22.975 | 1.595 → 1.640 | 59.10 → 58.95 |
+| Half | 5.395 → 5.085 | 6/6 | 10.165 → 10.090 | 21.945 → 22.025 | 1.605 → 1.540 | 59.15 → 59.05 |
+
+The steady mean excludes the first frame. Full p95 and CPU both rose by 2.8% and were lower in only one pair each. Across 2,160 frame submissions per build at each size, Full had three renderer drops on both versions and 0 → 1 playback-clock skips. Half had 0 → 1 drops and 1 → 2 clock skips. No send failures occurred. These samples support a lower median render mean. They do not demonstrate fewer drops, higher frame rate or lower overall CPU. Run `python3 check-editor.py` to verify the summary.
+
 ## GitHub-hosted Apple silicon
 
 The [macOS 26.7.3 arm64 job](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49589957255/job/152704311824) used an Apple Paravirtual device. It rebuilt both sources, passed the seven focused tests and the 1,024 randomized pixel cases, and matched all 3,120 frame hashes. The covered renderer source hashes match the local builds. [Hosted measurements](hosted-apple.jsonl) can be checked with `python3 check.py hosted-apple.jsonl --check`.
@@ -46,6 +57,20 @@ The [macOS 26.7.3 arm64 job](https://github.com/dheeraj-juvvadi/Cap/actions/runs
 | NV12 3328×2160 | 11.440 → 10.499 | −8.2% | 5/6 | 43.775 → 38.554 |
 
 The camera-off 4K control moved 8.0% in the slower direction. This is another reason to report the distribution and controls with the median.
+
+## GitHub-hosted Intel Mac
+
+The [macOS 15.8.3 x86_64 job](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49589957255/job/152704311744) also used an Apple Paravirtual device. The source hashes for both revisions matched the physical Mac. The job passed all seven focused tests and the 1,024 randomized cases, and all 3,120 frame hashes matched. [Hosted measurements](hosted-intel.jsonl) can be checked with `python3 check.py hosted-intel.jsonl --check`.
+
+| Surface, output | Mean render time, ms | Change | Faster pairs | p95, ms |
+| --- | ---: | ---: | ---: | ---: |
+| BGRA 1664×1080 | 20.709 → 18.833 | −9.1% | 4/6 | 39.031 → 37.825 |
+| BGRA 3328×2160 | 45.983 → 39.808 | −13.4% | 12/12 | 124.360 → 120.484 |
+| BGRA 3328×2160, camera hidden | 35.877 → 36.048 | +0.5% | 2/6 | 110.583 → 109.611 |
+| NV12 1664×1080 | 15.391 → 13.745 | −10.7% | 6/6 | 35.563 → 33.346 |
+| NV12 3328×2160 | 31.007 → 27.233 | −12.2% | 6/6 | 115.964 → 112.703 |
+
+Both hosted results compare each variant with its counterpart on the same runner. Absolute times are specific to these virtual environments. The 9,360 matched frame comparisons across the three hosts include repeated runs on the same reference frames.
 
 ## Separating the alignment change
 

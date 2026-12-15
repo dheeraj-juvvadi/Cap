@@ -6,7 +6,7 @@
 
 **4K BGRA.** The original +52.2% unpaced result was real. Its exact cause remains unknown. Rendering each decoded frame both ways took less GPU time in all ten matched runs. Separate unpaced processes gave mixed results and used different GPU performance states. [Command-buffer timestamps, controls and limitations](metal/README.md)
 
-**Revised code.** The updated bounds passed byte comparisons on the original Windows Server 2022 driver, Windows Server 2025, Linux software Vulkan and Apple M1 Pro Metal. [Fresh builds, timings, input checksums and reproduction](final/README.md)
+**Revised code.** The updated bounds passed byte comparisons on the original Windows Server 2022 driver, Windows Server 2025, Linux software Vulkan and Apple M1 Pro Metal. The M1 and two hosted Macs each matched 3,120 frame hashes. Render time in the new unpaced 4K BGRA batches fell by 28.9% on the M1, 7.7% on hosted arm64 and 13.4% on hosted x86_64. Full editor mean time fell 5.0%, with p95 up 2.8%. [Fresh builds, timings, input checksums and reproduction](final/README.md)
 
 **Camera window on #5528.** With synthetic inputs and a real active display, the ring and pool presented every steady frame at 1080p30 and 4K30, and each missed four of 1,260 at 1080p60. The pool never exhausted in ordinary runs. Holding all six buffers deliberately produced a 458 ms gap. [Metal presentation timestamps and the pressure control](camera/README.md)
 

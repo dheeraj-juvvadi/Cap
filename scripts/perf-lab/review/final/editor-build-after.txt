@@ -1,0 +1,4 @@
+c475ea6025be3288190564ca22062c2b3a6dc7b7335341affc79d2c00d4e6564  crates/rendering/src/composite_frame.rs
+edfafcf90e11990cae4f96e22d3367c1bb51468826855836c976b53b37586ef2  crates/rendering/src/lib.rs
+95bfc0fb6f4241ad0e98f4fcc2960924c685a7fa2f4de0dacd8bb8904ec31001  crates/rendering/src/overlay_layers/native_tests.rs
+6e0755b0d117edb93639b5a2eed45b3bcfcd5bcd5f98122e578dc0ea69837889  crates/editor/examples/editor-playback-benchmark.rs
