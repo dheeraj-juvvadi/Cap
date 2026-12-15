@@ -22,6 +22,20 @@ I count an input ID once if the associated drawable has a positive Metal present
 
 In a separate 1080p30 run I retained the current preview surfaces externally starting at input 72, then released them before input 90. After six were held, Core Video returned its allocation-threshold status (−6689) for IDs 77–89. These **13 consecutive frames** did not present. The presentation gap was 458.3 ms. ID 90, the first input after release, presented successfully. The pool can cause a visible pause if all six outputs stay busy. No extra references were held in normal measurements.
 
+## Independent hosted check
+
+The [Intel runner on macOS 15.8.3](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49592750488/job/152714359538) completed four pairs per input setting with the native window and display callbacks. The parallel arm64 camera job could not acquire a runner. The Apple silicon camera data above come from the physical M1 Pro. [Hosted samples](hosted.jsonl) · [Hosted events](hosted-events.jsonl)
+
+| Input | Eligible per build | Reached the window | Converted | Distinct IDs presented | Median run p95 gap, ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1080p30 | 1,260 | 1,041 → 1,069 | 852 → 912 | 852 → 910 | 130.4 → 104.6 |
+| 4K30 | 1,260 | 997 → 1,015 | 798 → 822 | 798 → 820 | 134.0 → 133.2 |
+| 1080p60 | 2,520 | 1,579 → 1,570 | 1,275 → 1,255 | 1,215 → 1,220 | 36.2 → 36.9 |
+
+**Both versions missed many input frames on the VM.** There were zero allocation-threshold returns in the 12 normal pool runs. At 4K30 the pool build missed 440 of 1,260 scheduled IDs. Of those, 245 never reached the window through the one-slot synthetic handoff, another 193 did not produce a converted result, and two converted IDs did not reach a draw. This is a loaded virtual machine and the input handoff itself can drop frames. The counts do not estimate a physical camera's drop rate. The forced six-buffer control did trigger six threshold returns and presented again on input 91.
+
+Run `python3 check.py hosted` to recompute the table.
+
 ## Instrumentation
 
 - The [test entry point](lab.rs) bypasses device selection and maintains a stable input epoch. It prepares eight deterministic frames and attaches a new sample timestamp to every input. A one-slot handoff drives `CameraWindow::frame_arrived`. This exercises the preview window without starting a capture session. Each run gets a disposable profile.
