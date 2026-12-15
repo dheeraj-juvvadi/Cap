@@ -1,4 +1,4 @@
-name: Measure GPUI camera frame presentation with ring and pool
+name: Check GPUI camera presentation on Apple silicon with an active display
 on:
   push:
     branches: [perf-lab/camera-presentation]
@@ -13,8 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15-intel
-            arch: x86_64-apple-darwin
           - os: macos-latest
             arch: aarch64-apple-darwin
     timeout-minutes: 90
@@ -28,6 +26,13 @@ jobs:
         with:
           fetch-depth: 80
           persist-credentials: false
+      - name: Check display and Metal availability on the hosted Mac
+        run: |
+          xcrun swift -e 'import CoreGraphics; import Metal
+            let display = CGMainDisplayID()
+            print("Active display", CGDisplayIsActive(display), "asleep", CGDisplayIsAsleep(display))
+            guard let device = MTLCreateSystemDefaultDevice() else { fatalError("No Metal device") }
+            print("Metal", device.name)'
       - run: rustup toolchain install 1.95.0 --profile minimal
       - uses: ./.github/actions/setup-rust-cache
         with:
