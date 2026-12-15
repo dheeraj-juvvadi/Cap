@@ -1,0 +1,5 @@
+fixture,version,file_bytes,indexed,ffmpeg_bytes,direct_bytes,total_bytes,key_count
+ultra30,before,4246278785,false,4246324059,0,4246324059,2412
+ultra30,after,4246278785,true,1562313,1374315,2936628,2412
+ultra10,before,1423836525,false,1423881872,0,1423881872,803
+ultra10,after,1423836525,true,682592,494578,1177170,803
