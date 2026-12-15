@@ -1,0 +1,121 @@
+{
+  "macos": "27.2.1",
+  "architecture": "arm64",
+  "python": "3.15.2",
+  "trace_sha256": "fb822fe310ee977fb782c333e837e8ef8d21006b43e2a17d0c901d7e0f09bc49",
+  "second_trace_verified": true,
+  "pcm_sha256": "18c9c8d193bf89e3f20674502af462fc7b34e7e566a6bb78398ff2bbe4c05e17",
+  "samples_per_channel": 480000,
+  "input_blocks": 469,
+  "leading_samples": 2112,
+  "retained_packets": 471,
+  "trailing_packets_dropped": 1,
+  "expected": {
+    "before": "73c5919a3aa9abeae2e1b360bdf0e6f07adf564776a0fc9a890eb0fe2782521c",
+    "after": "eeea3a8fcba492a61acfa8b8a56547192d30f9642a6496f9dfe864a29828070a"
+  },
+  "outputs": {
+    "73c5919a3aa9abeae2e1b360bdf0e6f07adf564776a0fc9a890eb0fe2782521c": {
+      "calls": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          7,
+          0
+        ]
+      ],
+      "matching_packets": {
+        "before": 471,
+        "after": 247
+      }
+    },
+    "b7e4f165bb5651b3488cd52319b4483eb0e3924ede6b0101c8db2930297bad3b": {
+      "calls": [
+        [
+          0,
+          1
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "matching_packets": {
+        "before": 469,
+        "after": 245
+      }
+    },
+    "dcee6a1097f37dbd0dd5529ac73c61b4e48dbd865eddd1bc280833d7bc84d75f": {
+      "calls": [
+        [
+          1,
+          1
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "matching_packets": {
+        "before": 245,
+        "after": 469
+      }
+    },
+    "eeea3a8fcba492a61acfa8b8a56547192d30f9642a6496f9dfe864a29828070a": {
+      "calls": [
+        [
+          1,
+          2
+        ],
+        [
+          6,
+          7
+        ]
+      ],
+      "matching_packets": {
+        "before": 247,
+        "after": 471
+      }
+    }
+  },
+  "distinct_outputs": 4,
+  "matched": {
+    "before": true,
+    "after": true
+  },
+  "different_reference_packets": 224
+}
