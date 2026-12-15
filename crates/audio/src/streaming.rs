@@ -143,7 +143,22 @@ impl AudioStream {
         if Self::can_verify_path(path)
             && let (Some(parent), Some(file)) = (path.parent(), path.file_name())
             && let Ok(source) = cap_enc_ffmpeg::RelocatableSource::new(parent.to_path_buf())
-            && let Ok(stream) = Self::open_managed_playback(&source, Path::new(file), user.clone())
+            && let Ok(stream) = Self::open_from(
+                StreamCancellation {
+                    user: user.clone(),
+                    abort: None,
+                },
+                |cancellation| {
+                    let cancellation = cancellation.clone();
+                    cap_enc_ffmpeg::SegmentedInput::open_with_read_proof(
+                        &source,
+                        Path::new(file),
+                        Arc::new(move || cancellation.is_cancelled()),
+                    )
+                    .map(StreamInput::Relocatable)
+                    .map_err(|error| error.to_string())
+                },
+            )
             && stream.can_verify_audio()
         {
             return Ok(stream);
@@ -156,26 +171,6 @@ impl AudioStream {
             && path.extension().is_some_and(|ext| {
                 ext.eq_ignore_ascii_case("ogg") || ext.eq_ignore_ascii_case("m4a")
             })
-    }
-
-    pub(crate) fn open_managed_playback(
-        source: &cap_enc_ffmpeg::RelocatableSource,
-        path: &Path,
-        user: Arc<AtomicBool>,
-    ) -> Result<Self, AudioStreamError> {
-        if !Self::can_verify_path(path) {
-            return Self::open_relocatable(source, [path], user);
-        }
-        Self::open_from(StreamCancellation { user, abort: None }, |cancellation| {
-            let cancellation = cancellation.clone();
-            cap_enc_ffmpeg::SegmentedInput::open_with_read_proof(
-                source,
-                path,
-                Arc::new(move || cancellation.is_cancelled()),
-            )
-            .map(StreamInput::Relocatable)
-            .map_err(|error| error.to_string())
-        })
     }
 
     fn can_verify_audio(&self) -> bool {
@@ -204,14 +199,11 @@ impl AudioStream {
     }
 
     pub(crate) fn take_read_proof(&mut self) -> Option<cap_enc_ffmpeg::InputReadProof> {
-        if self.phase == Phase::Complete
-            && matches!(self.input, StreamInput::Relocatable(_))
-            && self.can_verify_audio()
-            && let StreamInput::Relocatable(input) = &mut self.input
-        {
-            return input.take_read_proof();
-        }
-        None
+        let StreamInput::Relocatable(input) = &mut self.input else {
+            return None;
+        };
+        let proof = input.take_read_proof()?;
+        (self.phase == Phase::Complete && self.can_verify_audio()).then_some(proof)
     }
 
     pub fn open_with_abort(

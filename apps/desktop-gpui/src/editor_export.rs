@@ -1415,7 +1415,10 @@ impl EditorWindow {
         ui.rendered = 0;
         ui.total_frames = 0;
         ui.output_path = None;
-        let editor = self.instance.as_ref().map(Arc::downgrade);
+        let media = self
+            .instance
+            .as_ref()
+            .map(|editor| Arc::downgrade(&editor.segment_medias));
         cx.notify();
 
         ui.export_task = Some(cx.spawn_in(window, async move |this, cx| {
@@ -1507,7 +1510,7 @@ impl EditorWindow {
                 let stopped = export_cancel.clone();
                 resources.supervise(run_export(
                     project_path,
-                    editor,
+                    media,
                     project,
                     format,
                     cursor_only,
@@ -2204,7 +2207,10 @@ impl EditorWindow {
         ui.upload_progress = 0.0;
         ui.rendered = 0;
         ui.total_frames = 0;
-        let editor = self.instance.as_ref().map(Arc::downgrade);
+        let media = self
+            .instance
+            .as_ref()
+            .map(|editor| Arc::downgrade(&editor.segment_medias));
         cx.notify();
 
         ui.export_task = Some(cx.spawn_in(window, async move |this, cx| {
@@ -2247,7 +2253,7 @@ impl EditorWindow {
                     .supervise(
                         run_export(
                             export_path,
-                            editor,
+                            media,
                             project,
                             format,
                             cursor_only,
@@ -4965,7 +4971,7 @@ fn matches_compression(current: ExportCompression, expected: ExportCompression) 
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn run_export(
     project_path: PathBuf,
-    editor: Option<Weak<cap_editor::EditorInstance>>,
+    media: Option<Weak<Vec<cap_editor::SegmentMedia>>>,
     project: cap_project::ProjectConfiguration,
     format: ExportFormatKind,
     cursor_only: bool,
@@ -5000,8 +5006,8 @@ pub(crate) async fn run_export(
         Other(ExporterBase),
     }
     let (base, total) = if !cursor_only && format != ExportFormatKind::Gif {
-        if let Some(instance) = editor.and_then(|editor| editor.upgrade()) {
-            builder = builder.with_editor_audio(&instance.segment_medias);
+        if let Some(segments) = media.and_then(|media| media.upgrade()) {
+            builder = builder.with_editor_audio(&segments);
         }
         let base = builder
             .build_for_mp4(cancel.clone())

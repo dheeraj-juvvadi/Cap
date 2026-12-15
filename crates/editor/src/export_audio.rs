@@ -276,8 +276,6 @@ impl ExportAudioPreparation {
                 && decoded.channels() == track.source.channels()
                 && decoded.matches_export_source(path, &cancellation, &abort)
             {
-                track.available_end = decoded.sample_count();
-                track.eof = Some(track.available_end);
                 track.decoded = Some(decoded);
             }
             if cancellation.load(Ordering::Relaxed) || abort.load(Ordering::Relaxed) {
@@ -794,11 +792,18 @@ impl ExportAudioTrack {
         if end < start || end - start > MAX_ENHANCED_WINDOW_SAMPLES || start < self.source_start {
             return Err(ExportAudioError::InvalidWindow);
         }
-        if self.decoded.is_some() {
+        let retained_start = start.saturating_sub(history).max(self.source_start);
+        if let Some(decoded) = &self.decoded {
+            // Keep the stream's lookahead and EOF semantics, even though the
+            // editor already has samples beyond this processing window.
+            self.source_start = retained_start;
+            self.available_end = self.available_end.max(end).min(decoded.sample_count());
+            if end > decoded.sample_count() {
+                self.eof = Some(decoded.sample_count());
+            }
             return Ok(());
         }
         let channels = self.source.channels() as usize;
-        let retained_start = start.saturating_sub(history).max(self.source_start);
         let discard = retained_start
             .saturating_sub(self.source_start)
             .min(self.samples.len() / channels)
@@ -865,6 +870,10 @@ impl AudioSampleSource for ExportAudioView<'_> {
     }
     fn sample(&self, index: usize) -> Option<&f32> {
         if let Some(decoded) = self.decoded {
+            if !(self.source_start..self.available_end).contains(&(index / self.channels as usize))
+            {
+                return None;
+            }
             return decoded.sample(index);
         }
         index
@@ -872,10 +881,13 @@ impl AudioSampleSource for ExportAudioView<'_> {
             .and_then(|index| self.samples.get(index))
     }
     fn sample_slice(&self, range: Range<usize>) -> Option<&[f32]> {
+        let base = self.source_start * self.channels as usize;
         if let Some(decoded) = self.decoded {
+            if range.start < base || range.end > self.available_end * self.channels as usize {
+                return None;
+            }
             return decoded.sample_slice(range);
         }
-        let base = self.source_start * self.channels as usize;
         self.samples
             .get(range.start.checked_sub(base)?..range.end.checked_sub(base)?)
     }
