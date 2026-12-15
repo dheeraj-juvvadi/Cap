@@ -152,15 +152,6 @@ pub async fn export_audio(
 
     cap_editor::release_playback_audio_caches();
     let force_ffmpeg_decoder = !cfg!(target_os = "macos");
-    let load_music = || {
-        let music = cap_editor::load_music_tracks_uncached(&project, &recording_meta.project_path);
-        if music.is_empty() && !has_recorded_or_input_audio(&recordings, &project) {
-            return Err(TrackExportError::Failed(
-                "Could not read the project's audio files".into(),
-            ));
-        }
-        Ok(music)
-    };
     let mut source = if ExportAudioRenderer::eligible(&project, studio_meta) {
         let abort = Arc::new(AtomicBool::new(false));
         let recording = recording_meta.clone();
@@ -188,7 +179,6 @@ pub async fn export_audio(
             preparation
                 .finish(&segments)
                 .map_err(|error| error.to_string())?
-                .with_music(load_music()?)
                 .with_input_sounds(InputSounds::for_segments(&project, &segments)),
         ))
     } else {
@@ -214,8 +204,14 @@ pub async fn export_audio(
                 segment.audio_timing_repair,
             ));
         }
+        let music = cap_editor::load_music_tracks_uncached(&project, &recording_meta.project_path);
+        if music.is_empty() && !has_recorded_or_input_audio(&recordings, &project) {
+            return Err(TrackExportError::Failed(
+                "Could not read the project's audio files".into(),
+            ));
+        }
         let mut renderer = AudioRenderer::new(audio_segments)
-            .with_music(load_music()?)
+            .with_music(music)
             .with_input_sounds(InputSounds::for_segments(&project, &segments));
         renderer.set_playhead(0.0, &project);
         AudioSource::Renderer(Box::new(renderer))
