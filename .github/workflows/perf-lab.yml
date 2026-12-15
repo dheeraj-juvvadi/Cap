@@ -1,4 +1,4 @@
-name: Validate aligned camera draws and 4K BGRA on hosted Metal
+name: Isolate scissor edges and compare whole pixel quads on DX12
 on:
   push:
     branches: [perf-lab/scissor-review]
@@ -6,68 +6,69 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: 'Metal on ${{ matrix.os }}'
+    name: '${{ matrix.os }} · render'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            target: aarch64-apple-darwin
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+      PYTHONUTF8: '1'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
-      BASE_SHA: 6dda0f6e37ef664094d0d79c7ed156a3d9dabd85
+      CARGO_TERM_COLOR: never
+      BASE_SHA: 6546dda866a58bd28b656673d5942105122cbc72
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
+          persist-credentials: false
           fetch-depth: 40
-          persist-credentials: false
-      - name: Require a Metal adapter before building
-        id: probe
-        run: |
-          if bash scripts/perf-lab/render.sh check; then
-            echo "gpu=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No Metal device, no timings or pixel checks on this host." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-      - uses: actions/checkout@v4
-        with:
-          repository: CapSoftware/cap-performance-fixtures
-          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
-          path: performance-fixtures
-          persist-credentials: false
-      - run: rustup toolchain install 1.88.0 --profile minimal
+      - uses: ./.github/actions/install-desktop-deps
+        if: runner.os == 'Linux'
+      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: cap-boundary-metal-release
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-scissor-llvm18' || 'cap-scissor-dev' }}
           save-cache: 'true'
           cache-on-failure: 'true'
-      - name: Test and compare the exact sources
+      - name: Install native media libraries
         run: |
-          set -eu
-          lab=scripts/perf-lab
           node scripts/setup.js
-          git restore --source="$BASE_SHA" -- crates/rendering/src
-          bash "$lab/render.sh" before
-          git restore --source=HEAD -- crates/rendering/src
-          bash "$lab/render.sh" after
-          cargo test --locked -p cap-rendering --lib -- bounded_composites scissor cursor_and_ripple_pixels --nocapture --test-threads=1
-          cp "$lab/randomized.rs" crates/rendering/examples/verify-composite-bounds.rs
-          cargo run --locked -p cap-rendering --example verify-composite-bounds
-          python3 "$lab/pairs.py" "$RUNNER_TEMP/render-bins" performance-fixtures/reference-recording.cap "$RUNNER_TEMP/output/measurements.jsonl"
-          python3 "$lab/check.py" "$RUNNER_TEMP/output/measurements.jsonl" --check
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
+          fi
+          rustc -vV
+          git rev-parse HEAD
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "$env:GITHUB_WORKSPACE\target\debug" >> $env:GITHUB_PATH
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "$env:GITHUB_WORKSPACE\target\native-deps\lib" >> $env:GITHUB_PATH
+
+      - name: Probe unchanged strict comparisons and isolated draws
+        run: |
+          python -X utf8 scripts/perf-lab/instrument.py
+          git diff --stat
+          python -X utf8 scripts/perf-lab/run.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: aligned-${{ matrix.os }}
-          path: ${{ runner.temp }}/output/
+          name: pixels-${{ matrix.os }}
+          path: lab-output/
           retention-days: 21
