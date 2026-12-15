@@ -1,0 +1,50 @@
+name: Export a twenty-minute Studio project from the GPUI editor
+on:
+  push:
+    branches: [perf-lab/window-dec15]
+permissions:
+  contents: read
+jobs:
+  editor:
+    name: Measure the GPUI file save after audio loads and while it is loading
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      ROUNDS: "3"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      TARGET: aarch64-apple-darwin
+      RUST_TARGET_TRIPLE: aarch64-apple-darwin
+      BASE_SHA: 832785bb50aacede2b9091b0d77a5de41932ba1e
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          path: performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          persist-credentials: false
+      - run: rustup toolchain install 1.95.0 --profile minimal
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: aarch64-apple-darwin
+          prefix-key: cap-lab-gpui-startup
+          save-cache: "true"
+          cache-on-failure: "true"
+          workspaces: apps/desktop-gpui -> target
+      - name: Prepare the desktop dependencies
+        run: |
+          node scripts/setup.js
+          node scripts/sync-desktop-versions.mjs
+          bash scripts/prepare-gpui-dependency.sh
+      - name: Build main and the patch independently, then export from the live editor
+        run: caffeinate -di bash scripts/perf-lab/build.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-export-samples
+          path: ${{ runner.temp }}/opens/
+          retention-days: 30
