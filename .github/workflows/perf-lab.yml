@@ -1,4 +1,4 @@
-name: Cap media baselines on macOS, Linux and Windows
+name: Verify Windows FFmpeg bindings on the baseline
 on:
   push:
     branches: [perf-lab/engine-dec15]
@@ -14,10 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: aarch64-apple-darwin
-          - os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
@@ -38,7 +34,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: cap-perf-dec15-dev
+          prefix-key: cap-perf-dec15-llvm18
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -49,6 +45,15 @@ jobs:
           fi
           rustc -vV
           git rev-parse HEAD
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        shell: pwsh
+        run: |
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
       - name: Test the unmodified media crates
         run: |
           cargo test --locked -p cap-video-decode -p cap-enc-ffmpeg --lib --no-fail-fast -- --test-threads=1
