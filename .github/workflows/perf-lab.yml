@@ -1,4 +1,4 @@
-name: Test streaming exports with imported audio
+name: Compare full spoken-word exports with and without music
 on:
   push:
     branches: [perf-lab/engine-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · music'
+    name: '${{ matrix.os }} · export benchmark'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -14,12 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: aarch64-apple-darwin
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
-          - os: windows-2025
-            target: x86_64-pc-windows-msvc
+          - os: macos-15
+            target: aarch64-apple-darwin
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -33,14 +31,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 12
+          fetch-depth: 25
       - uses: ./.github/actions/install-desktop-deps
         if: runner.os == 'Linux'
       - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-perf-dec15-llvm18' || 'cap-perf-dec15-dev' }}
+          prefix-key: cap-perf-dec15-optimized
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -51,22 +49,13 @@ jobs:
           fi
           rustc -vV
           git rev-parse HEAD
-      - name: Use libclang 18 for the FFmpeg 7.1 headers
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
-          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
-          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
-          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
-          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
-          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Test export and playback
-        run: |
-          cargo fmt --all -- --check
-          cargo test --locked -p cap-editor --lib -- export_audio:: audio::tests:: --test-threads=1
-          cargo test --locked -p cap-export --lib -- audio_project:: audio::tests:: --test-threads=1
-      - name: Check crates and lints
-        run: |
-          cargo check --locked -p cap-editor -p cap-export
-          cargo clippy --locked -p cap-editor -p cap-export --no-deps -- -D warnings
+      - name: Compare complete exports in alternating order
+        run: bash scripts/perf-lab/audio-runner.sh "$BASE_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audio-results-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/logs/*.jsonl
+            ${{ runner.temp }}/logs/*.log
+          retention-days: 14
