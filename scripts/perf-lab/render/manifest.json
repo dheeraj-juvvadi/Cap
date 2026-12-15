@@ -1,0 +1,85 @@
+{
+  "machine": "Apple M1 Pro, 16 GiB, Metal, macOS 27.2.1 (26B131)",
+  "rustc": "1.88.0 (6b00bc388 2025-06-23)",
+  "profile": {
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "2",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0"
+  },
+  "revisions": {
+    "base": "6dda0f6e37ef664094d0d79c7ed156a3d9dabd85",
+    "candidate": "6546dda866a58bd28b656673d5942105122cbc72"
+  },
+  "fixture": "75c8ed2ed92da26685c3b3590644b54c2460e55e",
+  "render_sources": {
+    "base": {
+      "crates/rendering/src/composite_frame.rs": "7e071ec40ae2b1e8014eab7b41a0a67205b2ed87d9ee6be81c14406848746047",
+      "crates/rendering/src/lib.rs": "9d432261feca24d3ec1dd79177cc28f7239e83a7ef0906f560f7e4fa5fbaad16",
+      "crates/rendering/src/overlay_layers/native_tests.rs": "d4c8f3bc4c3aacf223050e859f290d5c684cbf09aab39071a16b480202e7a11c"
+    },
+    "candidate": {
+      "crates/rendering/src/composite_frame.rs": "2da737beb4cc74290840bd1a418a8e88d3ee72e6ddc37b8dc99eb0b9b937074a",
+      "crates/rendering/src/lib.rs": "edfafcf90e11990cae4f96e22d3367c1bb51468826855836c976b53b37586ef2",
+      "crates/rendering/src/overlay_layers/native_tests.rs": "3b0e6a81dc2367ee46553ad706ed190d6401c7ce92889a97a9aecce21a05863c"
+    }
+  },
+  "drivers": {
+    "camera_draw.rs": {
+      "ref": "dfed72a894aa484a55d6c7d74fb9836955b84b35",
+      "sha256": "8f0ec26dcb187d6dc4a9a69942a08cca8b3591a35c049630aaa5908ca21b2d8e"
+    },
+    "surface.rs": {
+      "ref": "dfed72a894aa484a55d6c7d74fb9836955b84b35",
+      "sha256": "fec5d0fcb97d581cbe492b9645bca07636a0dcd0498225f09306f1c50ec56039"
+    },
+    "render.sh": {
+      "ref": "dfed72a894aa484a55d6c7d74fb9836955b84b35",
+      "sha256": "07f0d06eb14e3f5f28a679102977b75504e2eea59b30c9b86aef25d12520fce5"
+    },
+    "render-draw.sh": {
+      "ref": "dfed72a894aa484a55d6c7d74fb9836955b84b35",
+      "sha256": "23cc15f8ca77939556110e93f4c38e65f8ab81759010d5fc04fdeed713d1e00b"
+    },
+    "render-export.sh": {
+      "ref": "f12596da49e414006111813774976f3c09a265b0",
+      "sha256": "e7237016092642efa599d5c964afacbcab221d6fc1c824ab6eef3a453e38cafb"
+    }
+  },
+  "hosted": {
+    "surface": {
+      "workflow": 49489179825,
+      "job": 152351304747,
+      "artifact_id": 16855952229,
+      "zip_sha256": "6206895dfa986ba921ad40b4bca7552188ffc05b2a77e16f4a93332d79c6760f",
+      "ref": "dfed72a894aa484a55d6c7d74fb9836955b84b35",
+      "adapter": "Apple Paravirtual device",
+      "files": {
+        "hosted-draw": "render-draw-run.jsonl",
+        "hosted-surfaces": "render-runs.jsonl"
+      }
+    },
+    "mp4": {
+      "workflow": 49493994829,
+      "job": 152367299636,
+      "artifact_id": 16858955765,
+      "zip_sha256": "c9d71bec3ef3aa166de7135f581235564466c0e2112432c648d52748b9835907",
+      "ref": "f12596da49e414006111813774976f3c09a265b0",
+      "adapter": "Apple Paravirtual device",
+      "files": {
+        "hosted-mp4": "export-runs.jsonl"
+      }
+    }
+  },
+  "data_sha256": {
+    "runs/bgra-randomized.jsonl": "c7c271dadfa4a515ab34477419dd9c8ac57527e98fda94bd144e76f2d69bc5e0",
+    "runs/draw.jsonl": "5571b022846216dd0a7043aff305d0748cb3683357c33088dc8688f10de04765",
+    "runs/editor.jsonl": "b4ba7989268e9021b33c5a4d8d5369cc9b5b7a92a2c35763c1ca71dad47c357d",
+    "runs/hosted-draw.jsonl": "9a031669859175782e4baf297f458ff64cc8636f405b552a7603bd64713981a2",
+    "runs/hosted-mp4.jsonl": "82d07de40c7337e0657ff4932ef1eafc6f4fceda5b9d16a4d7e952f15b22a4ca",
+    "runs/hosted-surfaces.jsonl": "4d18ec4a27dd61cb54bcfafb63e2870ad73bdfc19ed8433bbb32550aac8a3eea",
+    "runs/mp4-packets.jsonl": "5c0c5d4cd71cc317507b53959866b8b7909632e0592c29d0abf6a704a1f328ad",
+    "runs/mp4.jsonl": "167a18f8f847a3919193ea0a9c43b7a96c03a1d75efd5f47ba48e298bf673037",
+    "runs/playback.jsonl": "a9ea514a68b6b308adc927469e983869ac2f8d4f26f3f4a0238cdaf47a64795c",
+    "runs/surfaces.jsonl": "c45ec4503ff5393155d6ad59a419eb5a14fd8ceecc1d5ef8bf635bb607b532ef"
+  }
+}
