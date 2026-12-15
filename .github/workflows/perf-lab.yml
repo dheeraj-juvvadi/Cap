@@ -1,4 +1,4 @@
-name: Profile Studio exports with an open editor on three desktop platforms
+name: Verify editor audio reuse against media changes, cancellation and Turbo retry
 on:
   push:
     branches: [perf-lab/resident-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · resident baseline'
+    name: '${{ matrix.os }} · editor audio safeguards'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -21,7 +21,6 @@ jobs:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
-      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
@@ -41,7 +40,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-optimized-llvm18-dec15' || 'cap-resident-optimized-dec15' }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-tests-llvm18-dec15' || 'cap-resident-tests-dec15' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -63,12 +62,6 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - uses: actions/checkout@v4
-        with:
-          repository: CapSoftware/cap-performance-fixtures
-          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
-          path: performance-fixtures
-          persist-credentials: false
       - name: Install a decoder for independent output comparisons
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
@@ -78,13 +71,27 @@ jobs:
           elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
-      - name: Run a full preview, wait for both sources, export and independently decode
-        run: bash scripts/perf-lab/runner.sh
+      - name: Check project formatting
+        run: cargo fmt --all -- --check
+      - name: Run adversarial tests with real media and a headless editor
+        if: "!cancelled()"
+        run: bash scripts/perf-lab/check.sh
+      - name: Test decoding, editing and export
+        if: "!cancelled()"
+        run: |
+          cargo test --locked --no-fail-fast -p cap-enc-ffmpeg -p cap-audio -p cap-export -p cap-editor --lib -- --test-threads=1
+      - name: Verify native output handling
+        if: "!cancelled()"
+        run: |
+          cargo test --locked -p cap-export --features test-hooks --test mp4_output_path -- --include-ignored --test-threads=1
+      - name: Check libraries and Clippy
+        if: "!cancelled()"
+        run: |
+          cargo check --locked -p cap-enc-ffmpeg -p cap-audio -p cap-export -p cap-editor
+          cargo clippy --locked -p cap-enc-ffmpeg -p cap-audio -p cap-export -p cap-editor --lib --no-deps -- -D warnings
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: resident-baseline-${{ matrix.os }}
-          path: |
-            ${{ runner.temp }}/results/*.jsonl
-            ${{ runner.temp }}/results/*.json
+          name: adversarial-data-${{ matrix.os }}
+          path: ${{ runner.temp }}/adversarial/*.jsonl
           retention-days: 30

@@ -186,10 +186,9 @@ impl ManagedProgressiveAudio {
                 source,
                 relative_path,
             } = input;
-            let result =
-                AudioStream::open_relocatable(&source, [relative_path.as_path()], cancelled)
-                    .map_err(|error| error.to_string())
-                    .and_then(|stream| ProgressiveAudio::decode_stream(stream, pending, progress));
+            let result = AudioStream::open_managed_playback(&source, &relative_path, cancelled)
+                .map_err(|error| error.to_string())
+                .and_then(|stream| ProgressiveAudio::decode_stream(stream, pending, progress));
             drop(source);
             result
         })

@@ -138,6 +138,62 @@ impl AudioStream {
         )
     }
 
+    pub(crate) fn open_for_playback(path: &Path) -> Result<Self, AudioStreamError> {
+        let user = Arc::new(AtomicBool::new(false));
+        if Self::can_verify_path(path)
+            && let (Some(parent), Some(file)) = (path.parent(), path.file_name())
+            && let Ok(source) = cap_enc_ffmpeg::RelocatableSource::new(parent.to_path_buf())
+            && let Ok(stream) = Self::open_managed_playback(&source, Path::new(file), user.clone())
+            && stream.is_ogg_opus()
+        {
+            return Ok(stream);
+        }
+        Self::open(path, user)
+    }
+
+    pub(crate) fn can_verify_path(path: &Path) -> bool {
+        path.to_str().is_some()
+            && path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("ogg"))
+    }
+
+    pub(crate) fn open_managed_playback(
+        source: &cap_enc_ffmpeg::RelocatableSource,
+        path: &Path,
+        user: Arc<AtomicBool>,
+    ) -> Result<Self, AudioStreamError> {
+        if !Self::can_verify_path(path) {
+            return Self::open_relocatable(source, [path], user);
+        }
+        Self::open_from(StreamCancellation { user, abort: None }, |cancellation| {
+            let cancellation = cancellation.clone();
+            cap_enc_ffmpeg::SegmentedInput::open_with_read_proof(
+                source,
+                path,
+                Arc::new(move || cancellation.is_cancelled()),
+            )
+            .map(StreamInput::Relocatable)
+            .map_err(|error| error.to_string())
+        })
+    }
+
+    fn is_ogg_opus(&self) -> bool {
+        self.decoder.id() == codec::Id::OPUS
+            && self.input.input().format().name() == "ogg"
+            && self.input.input().nb_streams() == 1
+    }
+
+    pub(crate) fn take_read_proof(&mut self) -> Option<cap_enc_ffmpeg::InputReadProof> {
+        if self.phase == Phase::Complete
+            && self.is_ogg_opus()
+            && let StreamInput::Relocatable(input) = &mut self.input
+        {
+            return input.take_read_proof();
+        }
+        None
+    }
+
     pub fn open_with_abort(
         path: &Path,
         user: Arc<AtomicBool>,
