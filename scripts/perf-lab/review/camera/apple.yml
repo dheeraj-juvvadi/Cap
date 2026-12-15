@@ -1,0 +1,56 @@
+name: Check GPUI camera presentation on Apple silicon with an active display
+on:
+  push:
+    branches: [perf-lab/camera-presentation]
+permissions:
+  contents: read
+jobs:
+  editor:
+    name: CameraWindow with synthetic input on ${{ matrix.os }}
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            arch: aarch64-apple-darwin
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      TARGET: ${{ matrix.arch }}
+      RUST_TARGET_TRIPLE: ${{ matrix.arch }}
+      BASE_SHA: 6dda0f6e37ef664094d0d79c7ed156a3d9dabd85
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 80
+          persist-credentials: false
+      - name: Check display and Metal availability on the hosted Mac
+        run: |
+          xcrun swift -e 'import CoreGraphics; import Metal
+            let display = CGMainDisplayID()
+            print("Active display", CGDisplayIsActive(display), "asleep", CGDisplayIsAsleep(display))
+            guard let device = MTLCreateSystemDefaultDevice() else { fatalError("No Metal device") }
+            print("Metal", device.name)'
+      - run: rustup toolchain install 1.95.0 --profile minimal
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ matrix.arch }}
+          prefix-key: cap-lab-camera-review
+          save-cache: "true"
+          cache-on-failure: "true"
+          workspaces: apps/desktop-gpui -> target
+      - name: Prepare the desktop dependencies
+        run: |
+          node scripts/setup.js
+          node scripts/sync-desktop-versions.mjs
+          bash scripts/prepare-gpui-dependency.sh
+      - name: Build each revision and run controlled camera window feeds
+        run: caffeinate -di bash scripts/perf-lab/build.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: camera-presentation-${{ matrix.os }}
+          path: ${{ runner.temp }}/preview/
+          retention-days: 30

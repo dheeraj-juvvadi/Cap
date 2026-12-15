@@ -33,6 +33,20 @@ Each process handled one variant. The [measurement script](pairs.py) uses a shuf
 
 All 3,120 frame hashes matched in a separate check of both formats, both sizes and both camera settings. This covers visible BGRA bytes or both NV12 planes, omitting row padding. The [isolated 1080p camera draw](draw.jsonl) retained the same 478×478 scissor. The median of 63 paired batches across three invocations changed from 0.581 to 0.208 ms per draw. All 63 pairs were faster.
 
+## GitHub-hosted Apple silicon
+
+The [macOS 26.7.3 arm64 job](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49589957255/job/152704311824) used an Apple Paravirtual device. It rebuilt both sources, passed the seven focused tests and the 1,024 randomized pixel cases, and matched all 3,120 frame hashes. The covered renderer source hashes match the local builds. [Hosted measurements](hosted-apple.jsonl) can be checked with `python3 check.py hosted-apple.jsonl --check`.
+
+| Surface, output | Mean render time, ms | Change | Faster pairs | p95, ms |
+| --- | ---: | ---: | ---: | ---: |
+| BGRA 1664×1080 | 11.212 → 10.216 | −8.9% | 6/6 | 19.807 → 17.569 |
+| BGRA 3328×2160 | 19.880 → 18.345 | −7.7% | 10/12 | 44.599 → 43.729 |
+| BGRA 3328×2160, camera hidden | 16.374 → 17.685 | +8.0% | 2/6 | 38.999 → 38.721 |
+| NV12 1664×1080 | 5.440 → 4.692 | −13.8% | 6/6 | 11.772 → 10.887 |
+| NV12 3328×2160 | 11.440 → 10.499 | −8.2% | 5/6 | 43.775 → 38.554 |
+
+The camera-off 4K control moved 8.0% in the slower direction. This is another reason to report the distribution and controls with the median.
+
 ## Separating the alignment change
 
 I also rebuilt the pre-alignment revision and ran [12 groups of three](triples.jsonl), with every possible process order used twice. The three programs use the same source for the benchmark driver. The display reported asleep at the start and end of all 36 invocations. The GPU state is a machine-wide average of active performance-state indices during the process.

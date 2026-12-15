@@ -8,4 +8,6 @@
 
 **Revised code.** The updated bounds passed byte comparisons on the original Windows Server 2022 driver, Windows Server 2025, Linux software Vulkan and Apple M1 Pro Metal. [Fresh builds, timings, input checksums and reproduction](final/README.md)
 
+**Camera window on #5528.** With synthetic inputs and a real active display, the ring and pool presented every steady frame at 1080p30 and 4K30, and each missed four of 1,260 at 1080p60. The pool never exhausted in ordinary runs. Holding all six buffers deliberately produced a 458 ms gap. [Metal presentation timestamps and the pressure control](camera/README.md)
+
 The diagnostic probes and raw results live only on the contributor fork. To verify the saved files from this directory, run `shasum -a 256 --check SHA256SUMS`. Each section has an offline checker and links to the relevant runner or source.
