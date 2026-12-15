@@ -1,0 +1,5 @@
+640x360: all visible BGRA bytes match, raw, mirrored and capped
+1280x720: all visible BGRA bytes match, raw, mirrored and capped
+1920x1080: all visible BGRA bytes match, raw, mirrored and capped
+3840x2160: all visible BGRA bytes match, raw, mirrored and capped
+240 frames byte-identical

@@ -1,0 +1,37 @@
+{
+  "base_commit": "6dda0f6e37ef664094d0d79c7ed156a3d9dabd85",
+  "candidate_commit": "a4a461ca88d3c4c8efb9402b13956c88ac55c696",
+  "runner_commit": "edecaba60eb1f1e801e5da67c61cedd85a82d505",
+  "workflow_run": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/49499018481",
+  "production_source": "apps/desktop-gpui/src/camera_window.rs",
+  "production_sha256": {
+    "before": "e0193d622aaf5133f88d2484e25321a39e9e7ece0e893cde8f18b8afb71dc736",
+    "after": "36030bbf36ce82e9f5f34c29fea3a7930994c198770eb7102aa2939833bbd011"
+  },
+  "extracted_module_sha256": {
+    "before": "862c92313b0e8424065dca75065001484b991699ada418b30ac8d5d9adfe47db",
+    "after": "94dc91b42512e3844f629b8d2bbdf60a9bacb003b8ed06eb8bc67c13f432e4bc"
+  },
+  "sha256": {
+    "README.md": "d45acc62e04c513ea36ca4028a23050bc0b64fc4e58033a86c0aeabd31fec3fb",
+    "alternating.rs": "44261513aca993b2e889c90839df414a1131ec5f26d6a5bedfe585cdb2177fd0",
+    "bridge-check.rs": "41b92eab4e2327c9f4cebb8ed26078e3e71379521d40a29a258af3de6add4587",
+    "check.py": "8a348a53fa50831a980b9d35e5ecfb0d0badc9a8baa52437aa567bcba4b77469",
+    "pool-extract.py": "552e1e330a0b9b155d34be8107f5a4907885d6de76f2f70e48c5f166b84d2592",
+    "pool-pairs.py": "d20af9f432bf5674868608139a7591cae90d3cea98d1c785629807aa281e535f",
+    "preview-pool.rs": "87d47d1d1e1fe077680d0ddd8cd0a88633d27402d9dfae62525efc142541541e",
+    "results/gpui-tests.txt": "45a51d42922fb4495f63073bec1b4778068e22858a0cdb2caa85df9d353cddcf",
+    "results/m1-pro-alternating.csv": "c0154470dfdbf4e28ba5c33a8d862d48e91e05bdac73ef2acb2b8a3b726a46b2",
+    "results/m1-pro-cold.csv": "cbcc2adc0b2f24b867fd0da1b8ddc7e28e59d6eda24e87c62f5e17b54394950b",
+    "results/m1-pro-confirm.csv": "80477c010847fcfc83e6dde187846bd14808386c28877e0b4a02c236ea170416",
+    "results/m1-pro-parity.txt": "4e18acf2f67fe256286029a2ad010d91a80e764758c1b962aa3c710d63af21d8",
+    "results/m1-pro-sustained.csv": "5b0b8e4c92d6040cd322264efb6f6397b186ddd3d73c852d2759a097f31d0478",
+    "results/m1-pro-tests.txt": "9e65bedc0cccb8f47ae09c962382e9e8f195b80eac684d887b38ac1c11836652",
+    "results/m1-pro.csv": "d7df94b2eb817b03e7322b58ed37ef835b0fcf8a8390070178a10660851be394",
+    "results/macos-15-parity.txt": "4e18acf2f67fe256286029a2ad010d91a80e764758c1b962aa3c710d63af21d8",
+    "results/macos-15-tests.txt": "370028cdbf7e7cb14c99bdea87938aef3b9eac91baa99d16f5f46f2cda6c903a",
+    "results/macos-15.csv": "048845a58b7e8dc59140b29ed061976d562fc11441b79edcee0f13d4434556a9",
+    "run-bridge.sh": "5a9b99a631de1f9a6237bdb73b7f7f014423ffd56ddd5ea93028b97aed3287c6",
+    "run.sh": "f234f2769046ac00b67ed1125eae05883be87fa4247855c6c7c6050ddc4e9e07"
+  }
+}

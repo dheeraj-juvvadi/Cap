@@ -1,0 +1,7 @@
+running 3 tests
+test after::tests::in_flight_metal_textures_keep_preview_surfaces_out_of_the_pool ... ok
+test after::tests::preview_pool_never_recycles_held_buffers_or_exceeds_the_limit ... ok
+test after::tests::unscaled_blur_still_gets_a_fresh_ring_generation ... IOServiceMatchingfailed for: AppleM2ScalerParavirtDriver
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s

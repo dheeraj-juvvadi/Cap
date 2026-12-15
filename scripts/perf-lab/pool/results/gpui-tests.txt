@@ -1,0 +1,34 @@
+running 30 tests
+test camera_window::chrome_tests::a_resize_keeps_the_chrome_whatever_the_hover ... ok
+test camera_window::chrome_tests::chrome_hides_once_the_window_loses_the_pointer_without_an_exit_event ... ok
+test camera_window::frame::tests::in_flight_metal_textures_keep_preview_surfaces_out_of_the_pool ... ok
+test camera_window::frame::tests::preview_pool_never_recycles_held_buffers_or_exceeds_the_limit ... ok
+test camera_window::frame::tests::unscaled_blur_still_gets_a_fresh_ring_generation ... ok
+test camera_window::inline_preview_tests::a_picture_keeps_its_own_aspect_where_a_camera_is_widened ... ok
+test camera_window::inline_preview_tests::a_shrunk_preview_fits_its_toolbar_inside_it ... ok
+test camera_window::inline_preview_tests::camera_only_preview_preserves_size_until_viewport_requires_scaling ... ok
+test camera_window::inline_preview_tests::camera_only_wide_preview_preserves_aspect_and_toolbar_space ... ok
+test camera_window::opening_position_tests::fresh_large_preview_fits_on_a_display_with_negative_origin ... ok
+test camera_window::opening_position_tests::missing_display_geometry_preserves_the_existing_fallback ... ok
+test camera_window::opening_position_tests::oversized_preview_is_anchored_to_the_display_origin ... ok
+test camera_window::opening_position_tests::restored_wide_preview_fits_after_display_resolution_changes ... ok
+test camera_window::opening_position_tests::valid_saved_position_and_default_slot_are_preserved ... ok
+test camera_window::opening_position_tests::x11_display_at_2x_places_the_preview_in_window_coordinates ... ok
+test camera_window::preview_effect_failure_tests::each_failed_effect_has_explicit_feedback ... ok
+test camera_window::preview_effect_failure_tests::toggle_retry_resets_only_the_changed_effect ... ok
+test camera_window::preview_effect_failure_tests::unrelated_changes_preserve_failure_and_requested_recording_blur ... ok
+test camera_window::preview_pool_bridge_check::backpressured_preview_queue_keeps_older_scenes_valid ... 120 burst submissions, 59 latest-wins conversions, no alias or pool miss
+ok
+test camera_window::preview_pool_bridge_check::bounded_real_converter_bridge_recycles_completed_scenes_only ... 96 bridge handoffs, 3 distinct IOSurfaces
+ok
+test camera_window::preview_radius_tests::parked_circle_tracks_visible_content_and_restores_saved_radius ... ok
+test camera_window::preview_radius_tests::parked_rectangular_shapes_preserve_their_corner_style ... ok
+test camera_window::resize_tests::parked_landscape_preserves_aspect_below_the_saved_size_floor ... ok
+test camera_window::resize_tests::parked_resize_does_not_shrink_below_its_visible_size ... ok
+test camera_window::resize_tests::parked_resize_hands_off_continuously_at_the_saved_size_floor ... ok
+test camera_window::resize_tests::parked_square_resizes_from_its_visible_size ... ok
+test camera_window::retained_preview_tests::cutout_preview_preserves_transparent_and_feathered_pixels ... ok
+test camera_window::retained_preview_tests::retained_preview_bounds_memory_for_large_camera_frames ... ok
+test camera_window::retained_preview_tests::retained_preview_owns_pixels_after_native_surface_changes ... ok
+test camera_window::retained_preview_tests::retained_preview_rejects_non_bgra_surfaces ... ok
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 4738 filtered out; finished in 0.65s
