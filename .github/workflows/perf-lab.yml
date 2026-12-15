@@ -1,4 +1,4 @@
-name: Isolate scissor edges and compare whole pixel quads on DX12
+name: Check complete pixel quads on WARP and Linux software Vulkan
 on:
   push:
     branches: [perf-lab/scissor-review]
@@ -18,13 +18,14 @@ jobs:
             target: x86_64-pc-windows-msvc
           - os: windows-2022
             target: x86_64-pc-windows-msvc
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
       PYTHONUTF8: '1'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
-      BASE_SHA: 6546dda866a58bd28b656673d5942105122cbc72
     defaults:
       run:
         shell: bash
@@ -63,14 +64,10 @@ jobs:
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "$env:GITHUB_WORKSPACE\target\native-deps\lib" >> $env:GITHUB_PATH
 
-      - name: Probe unchanged strict comparisons and isolated draws
+      - name: Prepare software Vulkan
+        if: runner.os == 'Linux'
         run: |
-          python -X utf8 scripts/perf-lab/instrument.py
-          git diff --stat
-          python -X utf8 scripts/perf-lab/run.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pixels-${{ matrix.os }}
-          path: lab-output/
-          retention-days: 21
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Test proposed sources with native pixel comparisons
+        run: bash scripts/perf-lab/test.sh
