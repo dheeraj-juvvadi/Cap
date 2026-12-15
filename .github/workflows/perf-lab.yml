@@ -1,12 +1,12 @@
-name: Verify Windows FFmpeg bindings on the baseline
+name: Compare MP4 keyframe indexes and verify timestamps
 on:
   push:
     branches: [perf-lab/engine-dec15]
 permissions:
   contents: read
 jobs:
-  baseline:
-    name: '${{ matrix.os }} · baseline media tests'
+  verify:
+    name: '${{ matrix.os }} · playback'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -14,13 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            target: x86_64-pc-windows-msvc
+          - os: macos-15
+            target: aarch64-apple-darwin
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
+      BASE_SHA: 6dda0f6e37ef664094d0d79c7ed156a3d9dabd85
     defaults:
       run:
         shell: bash
@@ -28,13 +29,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 12
       - uses: ./.github/actions/install-desktop-deps
         if: runner.os == 'Linux'
       - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: cap-perf-dec15-llvm18
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-perf-dec15-llvm18' || 'cap-perf-dec15-dev' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -45,20 +47,16 @@ jobs:
           fi
           rustc -vV
           git rev-parse HEAD
-      - name: Use libclang 18 for the FFmpeg 7.1 headers
-        shell: pwsh
+      - name: Verify decoder behavior
         run: |
-          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
-          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
-          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
-          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
-          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
-          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Test the unmodified media crates
+          cargo fmt --all -- --check
+          cargo test --locked -p cap-video-decode --lib -- --test-threads=1
+          cargo clippy --locked -p cap-video-decode --no-deps -- -D warnings
+      - name: Prepare test media tools
         run: |
-          cargo test --locked -p cap-video-decode -p cap-enc-ffmpeg --lib --no-fail-fast -- --test-threads=1
-      - name: Test export audio and composition
-        if: "!cancelled()"
+          if ! command -v ffmpeg >/dev/null; then HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg; fi
+          ffmpeg -encoders 2>/dev/null | grep libx264
+      - name: Compare same-process keyframes with and without reordering
         run: |
-          cargo test --locked -p cap-editor --lib export_audio:: -- --test-threads=1
-          cargo test --locked -p cap-rendering --lib composite_frame:: -- --test-threads=1
+          bash scripts/perf-lab/bench-macos.sh "$BASE_SHA" | tee "$RUNNER_TEMP/times.txt"
+          cat "$RUNNER_TEMP/times.txt" >> "$GITHUB_STEP_SUMMARY"
