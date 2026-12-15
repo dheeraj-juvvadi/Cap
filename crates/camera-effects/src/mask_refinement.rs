@@ -127,7 +127,6 @@ impl MaskRefiner {
             mask.fill(0.0);
             return;
         }
-        const MIN_CONFIDENT_SAMPLES: usize = 8;
         let height = components.row_starts.len() - 1;
         components.sizes.clear();
         components.sizes.resize(components.runs.len(), 0);
@@ -139,12 +138,10 @@ impl MaskRefiner {
                 let run = components.runs[index];
                 let root = components.roots[index] as usize;
                 components.sizes[root] += run.len();
-                if components.confident[root] < MIN_CONFIDENT_SAMPLES {
-                    components.confident[root] += row[run.start as usize..run.end as usize]
-                        .iter()
-                        .filter(|value| **value >= 0.9)
-                        .count();
-                }
+                components.confident[root] += row[run.start as usize..run.end as usize]
+                    .iter()
+                    .filter(|value| **value >= 0.9)
+                    .count();
             }
         }
         // Regions are numbered in scan order of their first sample and the
@@ -159,8 +156,7 @@ impl MaskRefiner {
         components
             .flags
             .extend(components.roots.iter().enumerate().map(|(index, &root)| {
-                root as usize == index
-                    && (index == largest || components.confident[index] >= MIN_CONFIDENT_SAMPLES)
+                root as usize == index && (index == largest || components.confident[index] >= 8)
             }));
         // Samples below the threshold survive within two samples of a kept
         // region, so painting each kept run grown by two marks them.
@@ -257,34 +253,21 @@ impl Components {
         for row in mask.chunks_exact(width) {
             let row_start = self.runs.len();
             self.row_starts.push(row_start);
-            let mut start = None;
-            let (chunks, tail) = row.as_chunks::<8>();
-            for (i, chunk) in chunks.iter().enumerate() {
-                let flags = u64::from_le_bytes(chunk.map(|v| u8::from(matches(v))));
-                // Each byte is a 0 or a 1. XOR with the preceding byte
-                // (including the run carried from the previous block)
-                // marks only the starts and ends of matching runs.
-                let mut changes = flags ^ ((flags << 8) | u64::from(start.is_some()));
-                while changes != 0 {
-                    let x = i * 8 + (changes.trailing_zeros() as usize / 8);
-                    if let Some(left) = start.take() {
-                        self.push_run(left, x);
-                    } else {
-                        start = Some(x);
-                    }
-                    changes &= changes - 1;
+            let mut x = 0;
+            while x < width {
+                if !matches(row[x]) {
+                    x += 1;
+                    continue;
                 }
-            }
-            for (i, &value) in tail.iter().enumerate() {
-                let x = chunks.len() * 8 + i;
-                if matches(value) {
-                    start.get_or_insert(x);
-                } else if let Some(left) = start.take() {
-                    self.push_run(left, x);
+                let start = x;
+                while x < width && matches(row[x]) {
+                    x += 1;
                 }
-            }
-            if let Some(left) = start {
-                self.push_run(left, width);
+                self.roots.push(self.runs.len() as u32);
+                self.runs.push(Run {
+                    start: start as u32,
+                    end: x as u32,
+                });
             }
             let (mut above, mut below) = (previous_row, row_start);
             while above < row_start && below < self.runs.len() {
@@ -306,14 +289,6 @@ impl Components {
         for index in 0..self.roots.len() {
             self.roots[index] = self.roots[self.roots[index] as usize];
         }
-    }
-
-    fn push_run(&mut self, start: usize, end: usize) {
-        self.roots.push(self.runs.len() as u32);
-        self.runs.push(Run {
-            start: start as u32,
-            end: end as u32,
-        });
     }
 
     fn find(&mut self, mut index: usize) -> usize {
@@ -702,29 +677,6 @@ mod tests {
 
     fn bits(mask: &[f32]) -> Vec<u32> {
         mask.iter().map(|value| value.to_bits()).collect()
-    }
-
-    #[test]
-    fn runs_cross_block_boundaries_but_stop_at_the_row_edge() {
-        let mut components = Components::default();
-        for width in 8..=24 {
-            for start in 0..width {
-                for end in start + 1..=width {
-                    let mut mask = vec![0.0; width * 2];
-                    mask[start..end].fill(1.0);
-                    mask[width..].fill(1.0);
-                    components.label(&mask, width, |value| value >= 0.5);
-                    let spans: Vec<_> = components
-                        .runs
-                        .iter()
-                        .map(|r| (r.start as usize, r.end as usize))
-                        .collect();
-                    assert_eq!(spans, [(start, end), (0, width)]);
-                    assert_eq!(components.row_starts, [0, 1, 2]);
-                    assert_eq!(components.roots, [0, 0]);
-                }
-            }
-        }
     }
 
     #[test]
