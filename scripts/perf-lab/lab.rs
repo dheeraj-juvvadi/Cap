@@ -52,7 +52,7 @@ fn feed(tx: flume::Sender<cap_recording::NativeCameraFrame>) {
         eprintln!("CAM source {i} {}",start.elapsed().as_micros());
         if let Err(err) = tx.try_send(frame) {
             eprintln!("CAM source_backlog {i}");
-            assert!(!err.is_disconnected());
+            assert!(matches!(err, flume::TrySendError::Full(_)));
         }
     }
     std::thread::sleep(Duration::from_millis(750));
@@ -77,7 +77,19 @@ pub fn start(cx: &mut gpui::App) {
         },
         |window,cx| cx.new(|cx| crate::camera_window::CameraWindow::new(window,cx)),
     ).unwrap();
-    cx.activate(true);
+    let native = handle.update(cx, |_, window, _| {
+        crate::platform::apply_panel_behavior(window,crate::platform::PanelBehavior {
+            level: crate::platform::recording_controls_level(),
+            join_all_spaces: true,
+            shadow: false,
+        });
+        crate::platform::native_window(window)
+    }).unwrap().unwrap();
+    cx.spawn(async move |_| {
+        crate::platform::remove_popup_window_chrome(&native);
+        crate::platform::order_front_native(&native);
+    }).detach();
+    if std::env::var_os("GITHUB_ACTIONS").is_some() { cx.activate(true); }
     let (tx,rx) = flume::bounded(1);
     let producer = std::thread::spawn(move || feed(tx));
     cx.spawn(async move |cx| {
@@ -93,6 +105,10 @@ pub fn start(cx: &mut gpui::App) {
                     }
                 } else {
                     held.clear();
+                }
+                if id==30 {
+                    eprintln!("PANEL {:?} paints={} revision={:?}", crate::platform::window_diagnostics(window),this.lab_paints(),this.lab_latest(cx).is_some());
+                    assert!(crate::platform::window_is_visible(window));
                 }
                 this.frame_arrived(frame,window,cx);
             }).unwrap();

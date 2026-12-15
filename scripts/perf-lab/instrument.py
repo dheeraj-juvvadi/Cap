@@ -47,6 +47,8 @@ fn stock_main() {'''))
                     if self.presents_with_transaction {'''))
 p=app/'camera_window.rs'
 s=p.read_text()
+s=patch(s,'                        paints.fetch_add(1, Ordering::Relaxed);','''                        eprintln!("CAM paint {}", crate::lab::cap_lab_frame_id(core_foundation::base::TCFType::as_concrete_TypeRef(&buffer) as usize));
+                        paints.fetch_add(1, Ordering::Relaxed);''')
 s=patch(s,'converted: flume::Sender<(Option<frame::Converted>, ConvertSettings)>,','converted: flume::Sender<(Option<frame::Converted>, ConvertSettings, i64)>,')
 s=patch(s,'if converted.send((result, settings)).is_err() {','''let id = job.frame.sample_buf.pts().value;
         if result.is_none() { eprintln!("CAM failed {id}"); }
@@ -60,6 +62,7 @@ s=patch(s,'Ok(()) | Err(flume::TrySendError::Full(_)) => {}','''Ok(()) => {},
                 Err(flume::TrySendError::Full(job)) => { eprintln!("CAM worker_backlog {}",job.frame.sample_buf.pts().value); }''')
 s+='''
 impl CameraWindow {
+    pub fn lab_paints(&self) -> u32 {self.paints.load(Ordering::Relaxed)}
     pub fn lab_latest(&self, cx: &gpui::App) -> Option<core_video::pixel_buffer::CVPixelBuffer> {
         self.preview.read(cx).latest_frame.clone()
     }
