@@ -16,7 +16,7 @@ def run(name, test, mode='both'):
             print(line[:300],flush=True)
         if 'LAB {' in line:
             row=json.loads(line[line.index('LAB ')+4:])
-            if row['sample']==0 or (row['changed']>0 and row['sample'] in [1,2]):
+            if row['sample']==0 or (row['compare']=='edges' and row['case']==[100.25,90.75,100.0]):
                 print(json.dumps(dict(row,examples=row['examples'][:2])),flush=True)
     return result.returncode
 original='bounded_composites_match_full_draws_and_restore_the_shared_pass'
@@ -25,7 +25,7 @@ exits = {}
 for i in range(3):
     exits[f'original-{i}']=run(f'original-{i}',original)
     exits[f'isolate-{i}']=run(f'isolate-{i}','characterize_camera_pixels')
-    for mode in (['both','full','display','camera'] if i!=1 else ['camera','display','full','both']):
+    for mode in (['both','camera'] if i!=1 else ['display','full','both']):
         exits[f'{mode}-{i}']=run(f'{mode}-{i}',cursor,mode)
 (out/'exits.json').write_text(json.dumps(exits,indent=2)+'\n')
 print(exits)

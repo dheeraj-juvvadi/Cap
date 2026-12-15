@@ -1,4 +1,4 @@
-name: Measure camera scissor coverage and cursor pixel deltas
+name: Isolate scissor edges and compare whole pixel quads on DX12
 on:
   push:
     branches: [perf-lab/scissor-review]

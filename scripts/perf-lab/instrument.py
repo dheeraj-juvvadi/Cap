@@ -36,11 +36,17 @@ s=s[:i]+'''    #[cfg(test)]
         self.draw_in_bounds(pass, target, draw);
     }
 ''' + s[i:]
+s=s.replace('        pass.set_scissor_rect(x, y, width, height);','''        let left = x & !1;
+        let top = y & !1;
+        let right = (x + width).next_multiple_of(2).min(target.width);
+        let bottom = (y + height).next_multiple_of(2).min(target.height);
+        pass.set_scissor_rect(left, top, right - left, bottom - top);''')
 cf.write_text(s)
 s=tests.read_text()
 a=s.index('#[tokio::test]\nasync fn bounded_composites_match_full_draws')
 b=s.index('        let screen = draw_in_one_pass(',a)
-tests.write_text(s+'\n'+s[a:b].replace('bounded_composites_match_full_draws_and_restore_the_shared_pass', 'characterize_camera_pixels')+(here/'probe.rs').read_text())
+front=s[a:b].replace('for (left, top, border, shadow) in [','for (left, top, border, shadow) in [\n        (100.25, 90.75, 4.0, 0.0),\n        (101.25, 90.75, 4.0, 100.0),\n        (100.25, 91.75, 4.0, 100.0),\n        (101.25, 91.75, 4.0, 100.0),')
+tests.write_text(s+'\n'+front.replace('bounded_composites_match_full_draws_and_restore_the_shared_pass', 'characterize_camera_pixels')+(here/'probe.rs').read_text())
 s=lib.read_text()
 for layer in ('frame','display','notch','camera_only','camera'):
     s=s.replace('.draw_in_bounds(passes.pass(', '.lab_draw("'+layer+'", passes.pass(', 1)
