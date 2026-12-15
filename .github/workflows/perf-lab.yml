@@ -1,4 +1,4 @@
-name: Compare full MP4 exports with and without composition bounds
+name: Validate streaming timeline music, clicks and late cancellation
 on:
   push:
     branches: [perf-lab/engine-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · composition export'
+    name: '${{ matrix.os }} · music'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -16,6 +16,10 @@ jobs:
         include:
           - os: macos-15
             target: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -36,7 +40,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: cap-perf-dec15-optimized
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-perf-dec15-llvm18' || 'cap-perf-dec15-dev' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -47,32 +51,22 @@ jobs:
           fi
           rustc -vV
           git rev-parse HEAD
-      - uses: actions/checkout@v4
-        with:
-          repository: CapSoftware/cap-performance-fixtures
-          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
-          path: performance-fixtures
-          persist-credentials: false
-      - name: Install a decoder for independent output comparisons
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
-            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          elif ! command -v ffmpeg > /dev/null; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
-          fi
-      - name: Compare complete exports in alternating order
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Test export and playback
         run: |
-          git restore --source="$BASE_SHA" -- crates/rendering/src
-          bash scripts/perf-lab/render-export.sh before
-          git restore --source=HEAD -- crates/rendering/src
-          bash scripts/perf-lab/render-export.sh after
-          CAP_EXPORT_PAIRS=4 CAP_EXPORT_BASES=1920x1080,3840x2160 bash scripts/perf-lab/render-export.sh compare
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: export-draw-${{ matrix.os }}
-          path: |
-            ${{ runner.temp }}/output/
-          retention-days: 30
+          cargo fmt --all -- --check
+          cargo test --locked -p cap-editor --lib -- export_audio:: audio::tests:: --test-threads=1
+          cargo test --locked -p cap-export --lib -- audio_project:: audio::tests:: --test-threads=1
+      - name: Check crates and lints
+        run: |
+          cargo check --locked -p cap-editor -p cap-export
+          cargo clippy --locked -p cap-editor -p cap-export --no-deps -- -D warnings
