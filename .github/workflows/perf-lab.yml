@@ -1,4 +1,4 @@
-name: Exercise finalized AAC and Opus inputs in the Studio export path
+name: Validate guards with remuxed recordings and corrupted Opus packets
 on:
   push:
     branches: [perf-lab/resident-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · warm and cold exports'
+    name: '${{ matrix.os }} · editor audio safeguards'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -14,15 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: aarch64-apple-darwin
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
-      BENCH_PLAN: 'aac-head:4 aac-tail:4 aac-short:2 aac-full:2 reference:2 aac-replace:2 aac-turbo:2 aac-missing:2 aac-cold:2 head:2'
-      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
@@ -42,7 +38,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-optimized-llvm18-dec15' || 'cap-resident-optimized-dec15' }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-tests-llvm18-dec15' || 'cap-resident-tests-dec15' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -64,12 +60,6 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - uses: actions/checkout@v4
-        with:
-          repository: CapSoftware/cap-performance-fixtures
-          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
-          path: performance-fixtures
-          persist-credentials: false
       - name: Install a decoder for independent output comparisons
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
@@ -79,13 +69,15 @@ jobs:
           elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
-      - name: Compare editor startup, export and decoded output on identical media
-        run: bash scripts/perf-lab/runner.sh
+      - name: Run adversarial tests with real media and a headless editor
+        if: "!cancelled()"
+        run: bash scripts/perf-lab/check.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: resident-aac-${{ matrix.os }}
+          name: adversarial-data-${{ matrix.os }}
           path: |
-            ${{ runner.temp }}/results/*.jsonl
-            ${{ runner.temp }}/results/*.json
+            ${{ runner.temp }}/adversarial/*/*.jsonl
+            ${{ runner.temp }}/adversarial/*/*.json
+          if-no-files-found: error
           retention-days: 30
