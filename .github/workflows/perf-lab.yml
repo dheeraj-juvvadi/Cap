@@ -1,4 +1,4 @@
-name: Validate streaming timeline music, clicks and late cancellation
+name: Verify streaming on repeat MP4 exports and safe replacement
 on:
   push:
     branches: [perf-lab/engine-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · music'
+    name: '${{ matrix.os }} · overwrite checks'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -61,12 +61,26 @@ jobs:
           "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Test export and playback
+      - name: Check streaming eligibility and file preservation
         run: |
           cargo fmt --all -- --check
-          cargo test --locked -p cap-editor --lib -- export_audio:: audio::tests:: --test-threads=1
-          cargo test --locked -p cap-export --lib -- audio_project:: audio::tests:: --test-threads=1
-      - name: Check crates and lints
+          cargo test --locked -p cap-export --lib -- --test-threads=1
+          cargo check --locked -p cap-export
+          cargo clippy --locked -p cap-export --lib --tests --no-deps -- -D warnings
+      - name: Exercise the reserved CLI destinations
+        run: cargo test --locked -p cap --bin cap -- studio_output::tests:: --test-threads=1
+      - name: Prepare native integration tests
+        if: runner.os != 'Windows'
         run: |
-          cargo check --locked -p cap-editor -p cap-export
-          cargo clippy --locked -p cap-editor -p cap-export --no-deps -- -D warnings
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          elif ! command -v ffmpeg > /dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+      - name: Test first export, re-export cancellation, reserved output and corrupt input
+        if: runner.os != 'Windows'
+        run: |
+          cargo test --locked -p cap --bin cap -- studio_mp4_streams studio_mp4_rejects_damaged --ignored --test-threads=1
+          cargo test --locked -p cap-export --test mp4_output_path --features test-hooks -- --include-ignored --test-threads=1
