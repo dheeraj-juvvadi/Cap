@@ -1,4 +1,4 @@
-name: Check the GPUI desktop export call sites on Windows and Linux
+name: Measure complete Studio exports with verified editor audio
 on:
   push:
     branches: [perf-lab/resident-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · GPUI editor and overlay'
+    name: '${{ matrix.os }} · warm and cold exports'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -14,11 +14,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: macos-15
+            target: aarch64-apple-darwin
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
+      BENCH_PLAN: ${{ matrix.os == 'windows-2025' && 'head:6 tail:4 short:2 full:2 reference:2 replace:2 turbo:2 missing:2 cold:2' || 'head:6 tail:6 short:4 full:4 reference:4 replace:4 turbo:4 missing:4 cold:4' }}
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
@@ -34,12 +38,11 @@ jobs:
           fetch-depth: 64
       - uses: ./.github/actions/install-desktop-deps
         if: runner.os == 'Linux'
-      - run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: cap-resident-dec15-gpui-check
-          workspaces: apps/desktop-gpui -> target
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-optimized-llvm18-dec15' || 'cap-resident-optimized-dec15' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -48,7 +51,7 @@ jobs:
           if [[ "$RUNNER_OS" == "Linux" ]]; then
             echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
           fi
-          rustc +1.95.0 -vV
+          rustc -vV
           git rev-parse HEAD
       - name: Use libclang 18 for the FFmpeg 7.1 headers
         if: runner.os == 'Windows'
@@ -61,11 +64,28 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Prepare the patched GPUI dependency
+      - uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - name: Install a decoder for independent output comparisons
         run: |
-          node scripts/sync-desktop-versions.mjs
-          bash scripts/prepare-gpui-dependency.sh
-          df -h .
-      - name: Check the desktop binary in its standalone workspace
-        run: |
-          cargo +1.95.0 check --locked --manifest-path apps/desktop-gpui/Cargo.toml --target "$RUST_TARGET_TRIPLE" --bin cap-gpui
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+      - name: Compare editor startup, export and decoded output on identical media
+        run: bash scripts/perf-lab/runner.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resident-samples-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
+          retention-days: 30
