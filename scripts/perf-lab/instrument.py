@@ -7,7 +7,7 @@ lib = src / 'lib.rs'
 tests = src / 'overlay_layers/native_tests.rs'
 base = '6546dda866a58bd28b656673d5942105122cbc72'
 for f in (cf, lib, tests):
-    assert subprocess.check_output(['git', 'show', base+':'+f.as_posix()]).decode().replace('\r\n','\n') == f.read_text()
+    subprocess.run(['git','diff','--exit-code',base,'--',f.as_posix()],check=True)
 s = cf.read_text().replace('    fn scissor(&self,', '    pub(crate) fn scissor(&self,')
 i = s.index('    pub(crate) fn draw_in_bounds(')
 s=s[:i]+'''    #[cfg(test)]

@@ -14,14 +14,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: aarch64-apple-darwin
           - os: windows-2025
             target: x86_64-pc-windows-msvc
           - os: windows-2022
             target: x86_64-pc-windows-msvc
     env:
       CARGO_PROFILE_DEV_DEBUG: '0'
+      PYTHONUTF8: '1'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
@@ -66,9 +65,9 @@ jobs:
 
       - name: Probe unchanged strict comparisons and isolated draws
         run: |
-          python scripts/perf-lab/instrument.py
+          python -X utf8 scripts/perf-lab/instrument.py
           git diff --stat
-          python scripts/perf-lab/run.py
+          python -X utf8 scripts/perf-lab/run.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
