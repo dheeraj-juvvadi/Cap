@@ -1,0 +1,124 @@
+{
+  "display-20.mp4": {
+    "duration": 20.0,
+    "bytes": 1521773,
+    "sha256": "79ffc157524eaa6adf87b28423553d83baf5363ceb33287d564e95fc9c0c3936"
+  },
+  "20/audio-input.m4a": {
+    "duration": 20.032,
+    "bytes": 499871,
+    "sha256": "cefd1da8c790aff3e1c4c90d75b7a80cd396fc2e4f1d613cec6a7c10869cc1ed",
+    "recording": {
+      "channels": 1,
+      "encoder": "aac_at",
+      "finalized_bytes": 499871,
+      "fragmented_bytes": 501253,
+      "sample_rate": 48000,
+      "seconds": 20,
+      "source_frames": 796672,
+      "fragment_count": 10,
+      "fragmented_sha256": "98f0fca8a12d48dd5edf0f56c5bf62378a67e55d43695f0a980304fd6dec0ca8"
+    },
+    "codec_name": "aac",
+    "sample_rate": "48000",
+    "channels": 1
+  },
+  "20/system_audio.m4a": {
+    "duration": 20.032,
+    "bytes": 47795,
+    "sha256": "976587aef276c7adb9406b215a0d16bbe56b1cf66e3fc86e0a7c1eea9f02c743",
+    "recording": {
+      "channels": 2,
+      "encoder": "aac_at",
+      "finalized_bytes": 47795,
+      "fragmented_bytes": 46173,
+      "sample_rate": 48000,
+      "seconds": 20,
+      "source_frames": 790528,
+      "fragment_count": 10,
+      "fragmented_sha256": "a549b03ab6a69d87354d9357c9b92ab82df26703c35bccdf06d6d02f44c3a0f7"
+    },
+    "codec_name": "aac",
+    "sample_rate": "48000",
+    "channels": 2
+  },
+  "20/audio-input.ogg": {
+    "duration": 20.023833,
+    "bytes": 313225,
+    "sha256": "72f6bc4f0ff86e1b4de5a5bb0a13cddf979df9c4e69ce2639df27a130b3ea16a",
+    "recording": {},
+    "codec_name": "opus",
+    "sample_rate": "48000",
+    "channels": 1
+  },
+  "20/system_audio.ogg": {
+    "duration": 20.015833,
+    "bytes": 29741,
+    "sha256": "27960d99d514c850ba98d892ad202e0c662bf5b53270b850d8aec79bd77635b6",
+    "recording": {},
+    "codec_name": "opus",
+    "sample_rate": "48000",
+    "channels": 2
+  },
+  "display-60.mp4": {
+    "duration": 60.0,
+    "bytes": 4843209,
+    "sha256": "2b09d9817f02d44773501717dab926a47668d3e6160e2d2ed727fc4e68a69f99"
+  },
+  "60/audio-input.m4a": {
+    "duration": 60.032,
+    "bytes": 1493226,
+    "sha256": "45857d6fb70a64f9f3fdc0b4cfb552df9eea3571fb7b8d6614569e4011ffccdb",
+    "recording": {
+      "channels": 1,
+      "encoder": "aac_at",
+      "finalized_bytes": 1493226,
+      "fragmented_bytes": 1496732,
+      "sample_rate": 48000,
+      "seconds": 60,
+      "source_frames": 796672,
+      "fragment_count": 30,
+      "fragmented_sha256": "511baf7514949273acfff722a9e8f1ad8fe09e23775e19a3dce1e2dda531c1de"
+    },
+    "codec_name": "aac",
+    "sample_rate": "48000",
+    "channels": 1
+  },
+  "60/system_audio.m4a": {
+    "duration": 60.032,
+    "bytes": 115707,
+    "sha256": "6debeb2f02bf2c43cf8a593c27b1c4c0985837336f96ea3e95a2f955d29d4627",
+    "recording": {
+      "channels": 2,
+      "encoder": "aac_at",
+      "finalized_bytes": 115707,
+      "fragmented_bytes": 109477,
+      "sample_rate": 48000,
+      "seconds": 60,
+      "source_frames": 790528,
+      "fragment_count": 30,
+      "fragmented_sha256": "198c916ed9f438882ec9596fa9f733d46f1239332c8b9c9e9291d447495f4e1f"
+    },
+    "codec_name": "aac",
+    "sample_rate": "48000",
+    "channels": 2
+  },
+  "60/audio-input.ogg": {
+    "duration": 60.0115,
+    "bytes": 941374,
+    "sha256": "960fb094310119f7053b418f3c9ab2380f110cd98c32f2f84706e1b5d2f6ecba",
+    "recording": {},
+    "codec_name": "opus",
+    "sample_rate": "48000",
+    "channels": 1
+  },
+  "60/system_audio.ogg": {
+    "duration": 60.0075,
+    "bytes": 63891,
+    "sha256": "f5fd721bacc315840b0e7784aeb85025f7030055ed7aa1a936a9f4f44363818c",
+    "recording": {},
+    "codec_name": "opus",
+    "sample_rate": "48000",
+    "channels": 2
+  }
+}
