@@ -1,0 +1,11 @@
+# Cap compositor review
+
+[Patch on #5515](https://github.com/CapSoftware/Cap/pull/5515/commits/94e11320e688c91f34ad38100a3fa57884ca0a94) · [Original benchmark report](https://github.com/dheeraj-juvvadi/Cap/tree/7db146356e6d5049285a3e39f1dec3bbfad69bb3/scripts/perf-lab/render)
+
+**Windows.** The camera comparison on Server 2022 WARP changed pixels just inside the scissor. The full draw did not extend beyond it. Expanding each edge outward to a whole 2×2 pixel quad fixed the reproduced difference. Production remains restricted to macOS. [Layer isolation, exact pixel coordinates, edge sweep and cursor controls](warp/README.md)
+
+**4K BGRA.** The original +52.2% unpaced result was real. Its exact cause remains unknown. Rendering each decoded frame both ways took less GPU time in all ten matched runs. Separate unpaced processes gave mixed results and used different GPU performance states. [Command-buffer timestamps, controls and limitations](metal/README.md)
+
+**Revised code.** The updated bounds passed byte comparisons on the original Windows Server 2022 driver, Windows Server 2025, Linux software Vulkan and Apple M1 Pro Metal. [Fresh builds, timings, input checksums and reproduction](final/README.md)
+
+The diagnostic probes and raw results live only on the contributor fork. To verify the saved files from this directory, run `shasum -a 256 --check SHA256SUMS`. Each section has an offline checker and links to the relevant runner or source.

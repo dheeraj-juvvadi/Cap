@@ -1,0 +1,15 @@
+fec5d0fcb97d581cbe492b9645bca07636a0dcd0498225f09306f1c50ec56039  crates/rendering/examples/measure-raw-composite.rs
+04223bd1a24f102753a6f497ad05c9b94b6972c7e0764f22338282dcd684a232  crates/rendering/src/composite_frame.rs
+edfafcf90e11990cae4f96e22d3367c1bb51468826855836c976b53b37586ef2  crates/rendering/src/lib.rs
+3b0e6a81dc2367ee46553ad706ed190d6401c7ce92889a97a9aecce21a05863c  crates/rendering/src/overlay_layers/native_tests.rs
+rustc 1.88.0 (6b00bc388 2025-06-23)
+binary: rustc
+commit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc
+commit-date: 2025-06-23
+host: aarch64-apple-darwin
+release: 1.88.0
+LLVM version: 20.1.5
+Darwin arm64
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131

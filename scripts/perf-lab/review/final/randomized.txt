@@ -1,0 +1,1 @@
+adapter=Apple M1 Pro cases=1024 full=616 plain=408 motion=86 visible=923 skipped=74 matched_bytes=167772160 elapsed_ms=2443.8

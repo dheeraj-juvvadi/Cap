@@ -1,0 +1,65 @@
+{"dataset":"original-warp22","mode":"original","trial":0,"exit":101,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"both","trial":0,"exit":101,"pixels":["x=525 y=420 base=[222, 222, 222, 255] actual=[253, 253, 253, 255]","x=525 y=421 base=[222, 222, 222, 255] actual=[253, 253, 253, 255]","x=525 y=434 base=[222, 222, 222, 255] actual=[254, 254, 254, 255]","x=525 y=435 base=[222, 222, 222, 255] actual=[254, 254, 254, 255]"],"failures":["floating, ripple=false: marker XY { x: 315.0, y: 158.5 }, overlay XY { x: 325.89240506329116, y: 172.24683544303798 }, cursor-only XY { x: 315.09832635983264, y: 158.592050209205 }, outside-support changes=4, max_rgb_error=32"]}
+{"dataset":"original-warp22","mode":"full","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"display","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"camera","trial":0,"exit":101,"pixels":["x=623 y=360 base=[233, 233, 233, 255] actual=[241, 241, 241, 255]","x=623 y=361 base=[235, 235, 235, 255] actual=[239, 239, 239, 255]","x=623 y=372 base=[241, 241, 241, 255] actual=[233, 233, 233, 255]","x=623 y=373 base=[239, 239, 239, 255] actual=[235, 235, 235, 255]"],"failures":["crop-padding-position, ripple=false: marker XY { x: 492.0, y: 114.5 }, overlay XY { x: 492.0765765765766, y: 114.59009009009009 }, cursor-only XY { x: 492.0, y: 114.46491228070175 }, outside-support changes=4, max_rgb_error=8"]}
+{"dataset":"original-warp22","mode":"original","trial":1,"exit":101,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"camera","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"display","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"full","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"both","trial":1,"exit":101,"pixels":["x=525 y=420 base=[222, 222, 222, 255] actual=[253, 253, 253, 255]","x=525 y=421 base=[222, 222, 222, 255] actual=[253, 253, 253, 255]","x=525 y=434 base=[222, 222, 222, 255] actual=[254, 254, 254, 255]","x=525 y=435 base=[222, 222, 222, 255] actual=[254, 254, 254, 255]"],"failures":["floating, ripple=false: marker XY { x: 315.0, y: 158.5 }, overlay XY { x: 325.89240506329116, y: 172.24683544303798 }, cursor-only XY { x: 315.09832635983264, y: 158.592050209205 }, outside-support changes=4, max_rgb_error=32"]}
+{"dataset":"original-warp22","mode":"original","trial":2,"exit":101,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"both","trial":2,"exit":101,"pixels":["x=525 y=420 base=[222, 222, 222, 255] actual=[253, 253, 253, 255]","x=525 y=421 base=[222, 222, 222, 255] actual=[253, 253, 253, 255]","x=525 y=434 base=[222, 222, 222, 255] actual=[254, 254, 254, 255]","x=525 y=435 base=[222, 222, 222, 255] actual=[254, 254, 254, 255]"],"failures":["floating, ripple=false: marker XY { x: 315.0, y: 158.5 }, overlay XY { x: 325.89240506329116, y: 172.24683544303798 }, cursor-only XY { x: 315.09832635983264, y: 158.592050209205 }, outside-support changes=4, max_rgb_error=32"]}
+{"dataset":"original-warp22","mode":"full","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"display","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp22","mode":"camera","trial":2,"exit":101,"pixels":["x=623 y=348 base=[241, 241, 241, 255] actual=[255, 255, 255, 255]","x=623 y=349 base=[239, 239, 239, 255] actual=[255, 255, 255, 255]","x=623 y=360 base=[255, 255, 255, 255] actual=[241, 241, 241, 255]","x=623 y=361 base=[255, 255, 255, 255] actual=[239, 239, 239, 255]"],"failures":["crop-padding-position, ripple=false: marker XY { x: 492.0, y: 114.5 }, overlay XY { x: 496.6478260869565, y: 122.95217391304348 }, cursor-only XY { x: 492.0, y: 114.46491228070175 }, outside-support changes=4, max_rgb_error=16"]}
+{"dataset":"original-warp25","mode":"original","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"both","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"full","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"display","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"camera","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"original","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"camera","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"display","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"full","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"both","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"original","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"both","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"full","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"display","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-warp25","mode":"camera","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"original","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"both","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"full","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"display","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"camera","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"original","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"camera","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"display","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"full","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"both","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"original","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"both","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"full","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"display","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"original-m1","mode":"camera","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"original","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"both","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"camera","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"original","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"display","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"full","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"both","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"original","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"both","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-m1","mode":"camera","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"original","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"both","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"camera","trial":0,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"original","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"display","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"full","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"both","trial":1,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"original","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"both","trial":2,"exit":0,"pixels":[],"failures":[]}
+{"dataset":"edges-warp22","mode":"camera","trial":2,"exit":0,"pixels":[],"failures":[]}
