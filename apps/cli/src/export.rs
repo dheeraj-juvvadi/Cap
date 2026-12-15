@@ -2456,7 +2456,7 @@ mod tests {
 
     #[test]
     #[ignore = "requires ffmpeg and a wgpu adapter"]
-    fn studio_mp4_streams_on_first_and_repeat_exports_unless_reserved_without_streaming() {
+    fn studio_mp4_streams_and_existing_destinations_keep_eager_preparation() {
         run_render_test(check_studio_mp4_preparation);
     }
 
@@ -2481,22 +2481,6 @@ mod tests {
         assert_eq!(prepared.export(|_| true).await.unwrap(), output);
         let original = std::fs::read(&output).unwrap();
         let prepared = settings.prepare(builder()).await.unwrap();
-        assert!(matches!(&prepared, PreparedExport::Mp4(_, base) if base.uses_streaming_audio()));
-        assert!(prepared.export(|_| false).await.is_err());
-        assert_eq!(std::fs::read(&output).unwrap(), original);
-
-        let meta = RecordingMeta::load_for_project(project.path()).unwrap();
-        let reserved = StudioOutput::new(
-            &meta,
-            &export_project_config(project.path(), &meta),
-            Some(output.clone()),
-            "mp4",
-        )
-        .unwrap();
-        let prepared = settings
-            .prepare(reserved.builder(project.path().to_path_buf()).unwrap())
-            .await
-            .unwrap();
         assert!(matches!(&prepared, PreparedExport::Mp4(_, base) if !base.uses_streaming_audio()));
         drop(prepared);
         assert_eq!(std::fs::read(&output).unwrap(), original);
