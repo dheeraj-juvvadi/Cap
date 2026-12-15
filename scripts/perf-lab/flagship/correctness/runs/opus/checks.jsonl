@@ -1,0 +1,28 @@
+{"case": "warm", "adopted": 2, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "replace", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null, "mutated_peak_vs_clean": 0.17720765597186983}
+{"case": "system", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null, "mutated_peak_vs_clean": 0.17798251119893393}
+{"case": "rename", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null, "mutated_peak_vs_clean": 0.17720765597186983}
+{"case": "unused", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "tail", "adopted": 1, "outcome": "tail"}
+{"case": "missing", "adopted": null, "outcome": "missing"}
+{"case": "failed", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "absent", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "swapped", "adopted": 0, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "last", "adopted": 2, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "studio", "adopted": 2, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "retimed", "adopted": 0, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null, "expected_silence": true}
+{"case": "cancel", "adopted": 2, "outcome": "cancel"}
+{"case": "cancel-last", "adopted": 2, "outcome": "cancel-last"}
+{"case": "pre-cancel", "adopted": null, "outcome": "pre-cancel"}
+{"case": "appeared", "adopted": 2, "outcome": "appeared"}
+{"case": "turbo", "adopted": 2, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "retry", "adopted": 2, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "identity", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "closed", "adopted": 0, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "late-tail", "adopted": 2, "outcome": "late-tail"}
+{"case": "late-preserve", "adopted": 2, "outcome": "late-preserve"}
+{"case": "late-edit", "adopted": 2, "outcome": "source-changed", "plain_outcome": "ok"}
+{"case": "synthetic", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "pending", "adopted": 1, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "managed", "adopted": 0, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null}
+{"case": "managed-stale", "adopted": 0, "outcome": "ok", "video_equal": true, "pcm_equal": true, "peak": 0.0, "sdr_db": null, "mutated_peak_vs_clean": 0.17720765597186983}

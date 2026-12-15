@@ -1,0 +1,107 @@
+{
+  "os": "Darwin",
+  "system": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "threads": 10,
+  "height": 720,
+  "python": "3.15.2",
+  "ffmpeg": "ffmpeg version 9.0.2 Copyright (c) 2000-2026 the FFmpeg developers",
+  "fixtures": {
+    "display-20.mp4": {
+      "duration": 20.0,
+      "bytes": 1521773,
+      "sha256": "79ffc157524eaa6adf87b28423553d83baf5363ceb33287d564e95fc9c0c3936"
+    },
+    "20/audio-input.m4a": {
+      "duration": 20.032,
+      "bytes": 499871,
+      "sha256": "cefd1da8c790aff3e1c4c90d75b7a80cd396fc2e4f1d613cec6a7c10869cc1ed",
+      "recording": {
+        "channels": 1,
+        "encoder": "aac_at",
+        "finalized_bytes": 499871,
+        "fragmented_bytes": 501253,
+        "sample_rate": 48000,
+        "seconds": 20,
+        "source_frames": 796672,
+        "fragment_count": 10,
+        "fragmented_sha256": "98f0fca8a12d48dd5edf0f56c5bf62378a67e55d43695f0a980304fd6dec0ca8"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 1
+    },
+    "20/system_audio.m4a": {
+      "duration": 20.032,
+      "bytes": 47795,
+      "sha256": "976587aef276c7adb9406b215a0d16bbe56b1cf66e3fc86e0a7c1eea9f02c743",
+      "recording": {
+        "channels": 2,
+        "encoder": "aac_at",
+        "finalized_bytes": 47795,
+        "fragmented_bytes": 46173,
+        "sample_rate": 48000,
+        "seconds": 20,
+        "source_frames": 790528,
+        "fragment_count": 10,
+        "fragmented_sha256": "a549b03ab6a69d87354d9357c9b92ab82df26703c35bccdf06d6d02f44c3a0f7"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2
+    },
+    "display-1200.mp4": {
+      "duration": 1200.0,
+      "bytes": 96848241,
+      "sha256": "75cfe5420f7c92964bf4d08828088cda024c3de57badf6d569837982d7ea235d"
+    },
+    "1200/audio-input.m4a": {
+      "duration": 1200.021333,
+      "bytes": 29851092,
+      "sha256": "ece78a52dcfd48af78ff9b58741c278124348f1302d48a6b4f888e8bbbd3d90d",
+      "recording": {
+        "channels": 1,
+        "encoder": "aac_at",
+        "finalized_bytes": 29851092,
+        "fragmented_bytes": 29915278,
+        "sample_rate": 48000,
+        "seconds": 1200,
+        "source_frames": 796672,
+        "fragment_count": 599,
+        "fragmented_sha256": "df6061defe51fe067459a13be6ec61f2ab35e75f6eb1689f5284c889f97a65e8"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 1
+    },
+    "1200/system_audio.m4a": {
+      "duration": 1200.021333,
+      "bytes": 2346198,
+      "sha256": "e0ed4d61d58e916cc2ba039982c622698ffc405b457579c75be1350fa685431b",
+      "recording": {
+        "channels": 2,
+        "encoder": "aac_at",
+        "finalized_bytes": 2346198,
+        "fragmented_bytes": 2220752,
+        "sample_rate": 48000,
+        "seconds": 1200,
+        "source_frames": 790528,
+        "fragment_count": 599,
+        "fragmented_sha256": "8dfbb265c2d95f9bd23c34d49ca5bcabefb79b52ba1af4cebf7853518ce2c357"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2
+    }
+  },
+  "cases": [
+    [
+      "aac-replace",
+      8
+    ],
+    [
+      "aac-missing",
+      8
+    ]
+  ]
+}

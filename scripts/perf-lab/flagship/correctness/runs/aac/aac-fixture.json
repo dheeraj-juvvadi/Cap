@@ -1,0 +1,58 @@
+{
+  "writers": [
+    {
+      "name": "audio-input",
+      "fragments": 32,
+      "packets": 3001,
+      "channels": 1,
+      "encoder": "aac_at",
+      "finalized_bytes": 1532289,
+      "fragmented_bytes": 1535659,
+      "sample_rate": 48000,
+      "seconds": 64,
+      "source_frames": 144000
+    },
+    {
+      "name": "alternate",
+      "fragments": 32,
+      "packets": 3001,
+      "channels": 1,
+      "encoder": "aac_at",
+      "finalized_bytes": 1535654,
+      "fragmented_bytes": 1539024,
+      "sample_rate": 48000,
+      "seconds": 64,
+      "source_frames": 144000
+    },
+    {
+      "name": "system_audio",
+      "fragments": 32,
+      "packets": 3001,
+      "channels": 2,
+      "encoder": "aac_at",
+      "finalized_bytes": 1555122,
+      "fragmented_bytes": 1558492,
+      "sample_rate": 48000,
+      "seconds": 64,
+      "source_frames": 144000
+    },
+    {
+      "name": "alternate-stereo",
+      "fragments": 32,
+      "packets": 3001,
+      "channels": 2,
+      "encoder": "aac_at",
+      "finalized_bytes": 1564329,
+      "fragmented_bytes": 1567699,
+      "sample_rate": 48000,
+      "seconds": 64,
+      "source_frames": 144000
+    }
+  ],
+  "replaced_packets": {
+    "edited": 46,
+    "changed-system": 30,
+    "unused": 47,
+    "tail": 1
+  }
+}

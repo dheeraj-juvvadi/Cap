@@ -1,0 +1,4 @@
+{"blocks":500,"channels":1,"codec":"aac_at","name":"mono"}
+{"blocks":770,"channels":2,"codec":"aac_at","name":"stereo"}
+{"blocks":252,"channels":1,"codec":"aac","name":"soft"}
+{"blocks":3300,"channels":2,"codec":"aac_at","name":"big"}
