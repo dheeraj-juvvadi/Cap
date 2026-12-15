@@ -144,7 +144,7 @@ impl AudioStream {
             && let (Some(parent), Some(file)) = (path.parent(), path.file_name())
             && let Ok(source) = cap_enc_ffmpeg::RelocatableSource::new(parent.to_path_buf())
             && let Ok(stream) = Self::open_managed_playback(&source, Path::new(file), user.clone())
-            && stream.is_ogg_opus()
+            && stream.can_verify_audio()
         {
             return Ok(stream);
         }
@@ -153,9 +153,9 @@ impl AudioStream {
 
     pub(crate) fn can_verify_path(path: &Path) -> bool {
         path.to_str().is_some()
-            && path
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("ogg"))
+            && path.extension().is_some_and(|ext| {
+                ext.eq_ignore_ascii_case("ogg") || ext.eq_ignore_ascii_case("m4a")
+            })
     }
 
     pub(crate) fn open_managed_playback(
@@ -178,15 +178,35 @@ impl AudioStream {
         })
     }
 
-    fn is_ogg_opus(&self) -> bool {
-        self.decoder.id() == codec::Id::OPUS
-            && self.input.input().format().name() == "ogg"
-            && self.input.input().nb_streams() == 1
+    fn can_verify_audio(&self) -> bool {
+        let input = self.input.input();
+        if input.nb_streams() != 1 {
+            return false;
+        }
+        let format = input.format();
+        match self.decoder.id() {
+            codec::Id::OPUS => format.name() == "ogg",
+            codec::Id::AAC if format.name().split(',').any(|name| name == "m4a") => {
+                // Replaying one file cannot verify audio read from external MOV tracks.
+                let mut external = 1;
+                let result = unsafe {
+                    ffmpeg::ffi::av_opt_get_int(
+                        input.as_ptr().cast_mut().cast(),
+                        c"enable_drefs".as_ptr(),
+                        ffmpeg::ffi::AV_OPT_SEARCH_CHILDREN,
+                        &mut external,
+                    )
+                };
+                result == 0 && external == 0
+            }
+            _ => false,
+        }
     }
 
     pub(crate) fn take_read_proof(&mut self) -> Option<cap_enc_ffmpeg::InputReadProof> {
         if self.phase == Phase::Complete
-            && self.is_ogg_opus()
+            && matches!(self.input, StreamInput::Relocatable(_))
+            && self.can_verify_audio()
             && let StreamInput::Relocatable(input) = &mut self.input
         {
             return input.take_read_proof();

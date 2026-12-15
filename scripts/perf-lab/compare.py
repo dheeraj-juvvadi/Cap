@@ -31,33 +31,110 @@ def sha(path):
         return h.hexdigest()
 
 
-def make_media(folder, fixture):
+def fragments(path):
+    size = path.stat().st_size
+    count = 0
+    with path.open("rb") as f:
+        while f.tell() < size:
+            start = f.tell()
+            raw = f.read(8)
+            assert len(raw) == 8
+            length = int.from_bytes(raw[:4], "big")
+            if length == 1:
+                length = int.from_bytes(f.read(8), "big")
+            elif length == 0:
+                length = size - start
+            assert start + length >= f.tell() and start + length <= size
+            count += raw[4:] == b"moof"
+            f.seek(start + length)
+    return count
+
+
+def binary_env():
+    lib = Path("target/native-deps").resolve()
+    env = dict(os.environ)
+    if sys.platform == "darwin":
+        env.update(DYLD_LIBRARY_PATH=f"{lib}/lib:{lib}/onnxruntime/lib",
+                   ORT_DYLIB_PATH=str(lib / "onnxruntime/lib/libonnxruntime.dylib"))
+    elif sys.platform == "linux":
+        env.update(LD_LIBRARY_PATH=f"{lib}/lib:{Path('target/debug').resolve()}",
+                   ORT_DYLIB_PATH=str(lib / "onnxruntime/lib/libonnxruntime.so"))
+    return env
+
+
+def make_media(folder, options):
     seed = folder / "excerpt.mp4"
-    segment = fixture / "content/segments/segment-0"
+    segment = options.fixture / "content/segments/segment-0"
+    source_types = set()
+    for label, _ in options.plan:
+        if label != "reference":
+            source_types.add("m4a" if label.startswith("aac-") else "ogg")
     ff("-i", segment / "display.mp4", "-an", "-t", "15", "-vf", "scale=-2:720,fps=30", "-c:v", "libx264",
        "-preset", "fast", "-g", "60", "-bf", "0", "-pix_fmt", "yuv420p", seed)
     media = {}
+    stems = (("audio-input", 1), ("system_audio", 2))
+    if "m4a" in source_types:
+        writer = (options.bins / ("record-aac.exe" if os.name == "nt" else "record-aac")).resolve()
+        for stem, channels in stems:
+            ff("-i", segment / (stem + ".ogg"), "-map", "0:a:0", "-ar", "48000", "-ac", str(channels),
+               "-f", "f32le", folder / (stem + ".pcm"))
     for seconds in (20, 1200):
-        root = folder / str(seconds)
-        root.mkdir()
-        for name in ("display.mp4", "audio-input.ogg", "system_audio.ogg"):
-            ff("-stream_loop", "-1", "-i", seed if name == "display.mp4" else segment / name, "-t", str(seconds),
-               "-c", "copy", root / name)
-            length = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                                                   "-of", "csv=p=0", root / name]))
-            assert abs(length - seconds) < 1, (name, length)
-            media[f"{seconds}/{name}"] = dict(duration=length, bytes=(root / name).stat().st_size, sha256=sha(root / name))
+        display = folder / f"display-{seconds}.mp4"
+        ff("-stream_loop", "-1", "-i", seed, "-t", str(seconds), "-c", "copy", display)
+        duration = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                                  "-of", "csv=p=0", display]))
+        assert abs(duration - seconds) < 0.1
+        media[display.name] = dict(duration=duration, bytes=display.stat().st_size, sha256=sha(display))
+        for source in sorted(source_types):
+            root = folder / f"{source}-{seconds}"
+            root.mkdir()
+            shutil.copy2(display, root / "display.mp4")
+            for stem, channels in stems:
+                path = root / f"{stem}.{source}"
+                recording = {}
+                if source == "m4a":
+                    fragment = folder / f"fragments-{seconds}-{stem}.m4a"
+                    result = subprocess.check_output([writer, fragment, str(seconds), str(channels),
+                                                      folder / (stem + ".pcm"), path],
+                                                     env=binary_env(), timeout=300, text=True)
+                    recording = json.loads(next(line for line in result.splitlines() if line.startswith("{")))
+                    assert recording["channels"] == channels and recording["seconds"] == seconds
+                    assert recording["finalized_bytes"] == path.stat().st_size
+                    assert recording["fragmented_bytes"] == fragment.stat().st_size
+                    recording["fragment_count"] = fragments(fragment)
+                    recording["fragmented_sha256"] = sha(fragment)
+                    assert recording["fragment_count"] >= seconds // 3
+                    assert fragments(path) == 0, "Expected Cap's finalized MP4 audio container"
+                    fragment.unlink()
+                else:
+                    ff("-stream_loop", "-1", "-i", segment / path.name, "-t", str(seconds), "-c", "copy", path)
+                probed = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+                                    "format=duration:stream=codec_name,channels,sample_rate", "-of", "json", path]))
+                length = float(probed["format"]["duration"])
+                stream, = probed["streams"]
+                assert abs(length - seconds) < 1, (path.name, length)
+                assert stream["channels"] == channels and stream["sample_rate"] == "48000"
+                assert stream["codec_name"] == ("aac" if source == "m4a" else "opus")
+                media[f"{seconds}/{path.name}"] = dict(duration=length, bytes=path.stat().st_size,
+                                                        sha256=sha(path), recording=recording, **stream)
     return media
 
 
-def make_project(path, folder, case, fixture):
+def make_project(path, folder, label, fixture):
+    case = label.removeprefix("aac-")
+    source = "m4a" if label.startswith("aac-") else "ogg"
     if case == "reference":
         shutil.copytree(fixture, path, ignore=shutil.ignore_patterns("output", ".recovery.lock", ".DS_Store"))
     else:
-        shutil.copytree(folder / ("20" if case in ("short", "full") else "1200"), path)
-        meta = dict(platform="MacOS", pretty_name="Study", status=dict(status="Complete"), segments=[dict(
-            display=dict(path="display.mp4", fps=30, start_time=0.), mic=dict(path="audio-input.ogg", start_time=0.),
-            system_audio=dict(path="system_audio.ogg", start_time=0.))])
+        length = 20 if case in ("short", "full") else 1200
+        shutil.copytree(folder / f"{source}-{length}", path)
+        origin = -1024/48000 if source == "m4a" and sys.platform == "win32" else 0.
+        system = {"darwin": "MacOS", "linux": "Linux", "win32": "Windows"}[sys.platform]
+        meta = dict(platform=system if source == "m4a" else "MacOS", pretty_name="Study",
+                    status=dict(status="Complete"), segments=[dict(
+                        display=dict(path="display.mp4", fps=30, start_time=0.),
+                        mic=dict(path=f"audio-input.{source}", start_time=origin),
+                        system_audio=dict(path=f"system_audio.{source}", start_time=origin))])
         (path / "recording-meta.json").write_text(json.dumps(meta))
         cfg = json.loads((fixture / "project-config.json").read_text(encoding="utf-8"))
         start = 1189 if case == "tail" else 0
@@ -90,22 +167,16 @@ def pcm(path):
     return array.array("f", samples)
 
 
-def trial(folder, case, pair, side, path, options):
+def trial(folder, label, pair, side, path, options):
+    case = label.removeprefix("aac-")
     with tempfile.TemporaryDirectory(dir=folder) as root:
         project = Path(root) / "lecture.cap"
-        make_project(project, folder, case, options.fixture)
+        make_project(project, folder, label, options.fixture)
         output = project / "output/result.mp4"
-        env = dict(os.environ, CAP_GPUI_APP_DATA_DIR=str(Path(root) / "profile"), CAP_GPUI_MUTE_AUDIO="1",
+        env = dict(binary_env(), CAP_GPUI_APP_DATA_DIR=str(Path(root) / "profile"), CAP_GPUI_MUTE_AUDIO="1",
                    BENCH_CASE=case, BENCH_TURBO=str(int(case == "turbo")), BENCH_HEIGHT=str(options.height))
-        lib = Path("target/native-deps").resolve()
-        if sys.platform == "darwin":
-            env.update(DYLD_LIBRARY_PATH=f"{lib}/lib:{lib}/onnxruntime/lib",
-                       ORT_DYLIB_PATH=str(lib / "onnxruntime/lib/libonnxruntime.dylib"))
-        elif sys.platform == "linux":
-            env.update(LD_LIBRARY_PATH=f"{lib}/lib:{Path('target/debug').resolve()}",
-                       ORT_DYLIB_PATH=str(lib / "onnxruntime/lib/libonnxruntime.so"))
         exe = (options.bins / (side + (".exe" if os.name == "nt" else ""))).resolve()
-        log = options.out / f"{case}-{pair}-{side}.log"
+        log = options.out / f"{label}-{pair}-{side}.log"
         with log.open("wb") as f:
             result = subprocess.run([exe, project], env=env, stdout=f, stderr=subprocess.STDOUT, timeout=300)
         text = log.read_text(encoding="utf-8", errors="replace")
@@ -118,7 +189,7 @@ def trial(folder, case, pair, side, path, options):
         assert 0 < row["prepare_ms"] <= row["first_ms"] <= row["total_ms"] <= row["end_to_end_ms"]
         assert 0 < row["preview_ms"] <= row["ready_ms"] <= row["end_to_end_ms"]
         assert row["open_ms"] <= row["ready_ms"]
-        row.update(case=case, pair=pair, side=side, video=decode(output, "v"), audio=decode(output, "a"),
+        row.update(case=label, pair=pair, side=side, video=decode(output, "v"), audio=decode(output, "a"),
                    bytes=output.stat().st_size)
         assert row["frames"] == row["video"]["count"]
         assert sorted(p.name for p in output.parent.iterdir()) == ["result.mp4"]
@@ -137,14 +208,14 @@ def trial(folder, case, pair, side, path, options):
         output.replace(path)
         with (options.out / "raw.jsonl").open("a") as f:
             print(json.dumps(row), file=f)
-        print("Trial", case, pair, side, f"total={row['total_ms']:.2f} cpu={row['export_cpu_ms']:.2f}",
+        print("Trial", label, pair, side, f"total={row['total_ms']:.2f} cpu={row['export_cpu_ms']:.2f}",
               f"reused={row['reused']} ready={row['ready_tracks']} peak={row['peak_mib']:.1f}", flush=True)
         return row
 
 
 def compare(rows, paths, out):
     x, y = rows["before"], rows["after"]
-    if x["case"] != "cold":
+    if x["case"].removeprefix("aac-") != "cold":
         assert x["samples"] == y["samples"]
     for track in ("audio", "video"):
         assert x[track]["timing"] == y[track]["timing"], (x["case"], x["pair"], track)
@@ -171,7 +242,7 @@ def measure(opts):
         details = dict(os=platform.system(), system=platform.platform(), architecture=platform.machine(),
                        threads=os.cpu_count(), height=opts.height, python=platform.python_version(),
                        ffmpeg=subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0],
-                       fixtures=make_media(work, opts.fixture), cases=opts.plan)
+                       fixtures=make_media(work, opts), cases=opts.plan)
         (opts.out / "metadata.json").write_text(json.dumps(details, indent=2))
         print("Runner", json.dumps(details), flush=True)
         checks = []
@@ -199,11 +270,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     for arg in ("fixture", "bins", "out"):
         parser.add_argument("--" + arg, type=Path, required=True)
-    parser.add_argument("--cases", nargs="+", default=["head:6", "tail:6", "short:4", "full:4", "reference:4",
-                                                      "replace:4", "turbo:4", "missing:4", "cold:4"])
+    parser.add_argument("--cases", nargs="+", default=["aac-head:6", "aac-tail:6", "aac-short:4", "aac-full:4", "reference:4",
+                    "aac-replace:4", "aac-turbo:4", "aac-missing:4", "aac-cold:4", "head:6", "tail:4"])
     parser.add_argument("--height", type=int, default=720)
     opts = parser.parse_args()
     opts.plan = [(entry.split(":")[0], int(entry.split(":")[1])) for entry in opts.cases]
     assert len(opts.plan) == len({name for name, _ in opts.plan})
-    assert all(name in CASES and count > 0 for name, count in opts.plan)
+    assert all(name.removeprefix("aac-") in CASES and name != "aac-reference" and count > 0 for name, count in opts.plan)
     measure(opts)

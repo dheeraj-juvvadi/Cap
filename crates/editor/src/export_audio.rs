@@ -1092,6 +1092,97 @@ mod tests {
         RecordingMeta::load_for_project(directory).unwrap()
     }
 
+    fn recorded_opus(directory: &Path) -> RecordingMeta {
+        use cap_enc_ffmpeg::{ogg::OggFile, opus::OpusEncoder};
+        use cap_media_info::AudioInfo;
+        use std::time::Duration;
+
+        let info = AudioInfo::new_raw(AudioData::SAMPLE_FORMAT, 48_000, 1);
+        let mut file =
+            OggFile::init(directory.join("mic.ogg"), OpusEncoder::factory(info)).unwrap();
+        for i in 0..100 {
+            let mut frame = ffmpeg::frame::Audio::new(
+                AudioData::SAMPLE_FORMAT,
+                960,
+                ffmpeg::ChannelLayout::MONO,
+            );
+            frame.set_rate(48_000);
+            frame.set_pts(Some(i * 960));
+            for (n, sample) in frame.plane_mut::<f32>(0).iter_mut().enumerate() {
+                *sample = ((i * 960 + n as i64) as f32 * 0.07).sin() * 0.3;
+            }
+            file.queue_frame(frame, Duration::from_millis(i as u64 * 20))
+                .unwrap();
+        }
+        file.finish().unwrap().unwrap();
+        write_wav(&directory.join("system.wav"), 96_000, 2);
+        std::fs::write(
+            directory.join("recording-meta.json"),
+            r#"{
+            "pretty_name": "Mixed sources",
+            "segments": [{"display":{"path":"unused.mp4"}, "mic":{"path":"mic.ogg"},
+                          "system_audio":{"path":"system.wav"}}]
+        }"#,
+        )
+        .unwrap();
+        RecordingMeta::load_for_project(directory).unwrap()
+    }
+
+    #[tokio::test]
+    async fn verified_playback_audio_matches_streaming_across_blocks_and_rechecks_the_tail() {
+        let dir = tempfile::tempdir().unwrap();
+        let recording = recorded_opus(dir.path());
+        let path = dir.path().join("mic.ogg");
+        let loader = crate::AudioLoader::spawn_for_playback(path.clone(), "mic".into());
+        let decoded = loader.get().await.unwrap().unwrap();
+        let open = |mic| {
+            ExportAudioPreparation::open_with_editor_audio(
+                &recording,
+                recording.studio_meta().unwrap(),
+                Arc::default(),
+                Arc::default(),
+                EditorAudioSnapshot {
+                    tracks: vec![[mic, Weak::new()]],
+                },
+            )
+            .unwrap()
+            .finish_with_timing_repair([Default::default()].into_iter())
+            .unwrap()
+        };
+        let mut project = project();
+        project.timeline.as_mut().unwrap().segments = vec![segment(0, 0.63, 1.43)];
+        for improve in [false, true] {
+            project.audio.improve = improve;
+            let mut warm = open(Arc::downgrade(&decoded));
+            let mut stream = open(Weak::new());
+            let render = |renderer: &mut ExportAudioRenderer| {
+                let mut data = Vec::new();
+                renderer
+                    .render_chunks(38_400, &project, |_, samples| {
+                        data.extend(samples.iter().map(|v| v.to_bits()));
+                        Ok(())
+                    })
+                    .unwrap();
+                assert!(!data.is_empty());
+                data
+            };
+            assert_eq!(render(&mut warm), render(&mut stream));
+            let tracks = &warm.sources.tracks[0];
+            assert!(Arc::ptr_eq(tracks[0].decoded.as_ref().unwrap(), &decoded));
+            assert_eq!(tracks[0].source.position(), 0);
+            assert!(tracks[1].source.position() > 0);
+            warm.validate_to_end().unwrap();
+            assert_eq!(warm.sources.tracks[0][0].source.position(), 0);
+        }
+        let mut in_flight = open(Arc::downgrade(&decoded));
+        let mut bytes = std::fs::read(&path).unwrap();
+        *bytes.last_mut().unwrap() ^= 1;
+        std::fs::write(&path, bytes).unwrap();
+        let error = in_flight.validate_to_end().unwrap_err();
+        assert_eq!(error.source_index(), Some(0));
+        assert!(!error.is_cancelled());
+    }
+
     #[test]
     fn preparation_preserves_readers_positions_and_timing_repair_bits() {
         use crate::editor_instance::SegmentAudioTimingRepair;

@@ -1,4 +1,4 @@
-name: Measure complete Studio exports with verified editor audio
+name: Exercise finalized AAC and Opus inputs in the Studio export path
 on:
   push:
     branches: [perf-lab/resident-dec15]
@@ -21,7 +21,7 @@ jobs:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
-      BENCH_PLAN: ${{ matrix.os == 'windows-2025' && 'head:6 tail:4 short:2 full:2 reference:2 replace:2 turbo:2 missing:2 cold:2' || 'head:6 tail:6 short:4 full:4 reference:4 replace:4 turbo:4 missing:4 cold:4' }}
+      BENCH_PLAN: 'aac-head:4 aac-tail:4 aac-short:2 aac-full:2 reference:2 aac-replace:2 aac-turbo:2 aac-missing:2 aac-cold:2 head:2'
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: resident-samples-${{ matrix.os }}
+          name: resident-aac-${{ matrix.os }}
           path: |
             ${{ runner.temp }}/results/*.jsonl
             ${{ runner.temp }}/results/*.json

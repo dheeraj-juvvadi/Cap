@@ -186,7 +186,7 @@ impl ConcatenatedFiles {
         reader.seek(SeekFrom::Start(self.position - part.start))?;
         let count = reader.read(buffer)?;
         if let Some(reads) = &mut self.recorded_reads
-            && !reads.record(self.position, &buffer[..count])
+            && !reads.record(self.position, &buffer[..count], self.length)
         {
             self.recorded_reads = None;
         }

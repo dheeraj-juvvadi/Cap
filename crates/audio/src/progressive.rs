@@ -336,13 +336,29 @@ impl ProgressiveAudio {
     }
 
     pub fn spawn(path: PathBuf, label: String) -> Self {
+        Self::spawn_with(path, label, |path| {
+            AudioStream::open(path, Arc::new(AtomicBool::new(false)))
+        })
+    }
+
+    pub fn spawn_for_playback(path: PathBuf, label: String) -> Self {
+        Self::spawn_with(path, label, AudioStream::open_for_playback)
+    }
+
+    fn spawn_with(
+        path: PathBuf,
+        label: String,
+        open: fn(&Path) -> Result<AudioStream, crate::AudioStreamError>,
+    ) -> Self {
         let (tx, rx) = watch::channel(LoadState::default());
         let (complete_tx, complete) = watch::channel(None);
         let pending = Arc::new(Mutex::new(PendingBlocks::default()));
         let producer = pending.clone();
         tokio::task::spawn_blocking(move || {
-            let result =
-                Self::decode(path, &producer, &tx).map_err(|error| format!("{label} / {error}"));
+            let result = open(&path)
+                .map_err(|error| error.to_string())
+                .and_then(|stream| Self::decode_stream(stream, &producer, &tx))
+                .map_err(|error| format!("{label} / {error}"));
             if result.is_err()
                 && let Ok(mut pending) = producer.lock()
             {
@@ -365,15 +381,6 @@ impl ProgressiveAudio {
             complete,
             pending,
         }
-    }
-
-    fn decode(
-        path: PathBuf,
-        pending: &Mutex<PendingBlocks>,
-        tx: &watch::Sender<LoadState>,
-    ) -> Result<Arc<DecodedAudio>, String> {
-        let stream = AudioStream::open_for_playback(&path).map_err(|error| error.to_string())?;
-        Self::decode_stream(stream, pending, tx)
     }
 
     fn decode_stream(
@@ -650,7 +657,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn playback_without_a_completed_ogg_opus_decode_is_never_reused() {
+    async fn pending_failed_and_unsupported_playback_inputs_are_never_reused() {
         let (pending, _producer) = controlled();
         assert!(pending.completed_for_export().is_none());
         let failed = ProgressiveAudio::from_result(Err("failed".into()));
@@ -660,7 +667,7 @@ mod tests {
         let path = dir.path().join("actually-wave.ogg");
         wave(&path, 48_000, 1);
         let reference = AudioData::from_file(&path).unwrap();
-        let loader = ProgressiveAudio::spawn(path, "mic".into());
+        let loader = ProgressiveAudio::spawn_for_playback(path, "mic".into());
         let audio = loader.get().await.unwrap().unwrap();
         assert!(audio.sample_slices().flatten().eq(reference.samples()));
         assert!(loader.completed_for_export().is_none());

@@ -17,6 +17,17 @@ def records(file):
 
 def compare_folder(folder):
     description = json.loads((folder / "metadata.json").read_text())
+    if any(name.startswith("aac-") for name, _ in description["cases"]):
+        for seconds in (20, 1200):
+            for stem, channels in (("audio-input", 1), ("system_audio", 2)):
+                source = description["fixtures"][f"{seconds}/{stem}.m4a"]
+                assert source["codec_name"] == "aac" and source["channels"] == channels
+                assert source["sample_rate"] == "48000" and abs(source["duration"] - seconds) < 1
+                recording = source["recording"]
+                assert recording["fragment_count"] >= seconds // 3
+                assert recording["finalized_bytes"] == source["bytes"]
+                assert recording["sample_rate"] == 48000 and recording["seconds"] == seconds
+                assert len(recording["fragmented_sha256"]) == len(source["sha256"]) == 64
     records_all = records(folder / "raw.jsonl")
     parity = records(folder / "checks.jsonl")
     expected = []
@@ -39,10 +50,10 @@ def compare_folder(folder):
         if not check["audio"]:
             assert check["samples"] > 0 and math.isfinite(check["peak"])
             print("Different PCM after decoding", check)
-        if x["case"] != "cold":
+        if x["case"].removeprefix("aac-") != "cold":
             assert x["samples"] == y["samples"]
         for trial in (x, y):
-            case = trial["case"]
+            case = trial["case"].removeprefix("aac-")
             assert trial["frames"] == trial["video"]["count"] > 0
             assert all(math.isfinite(trial[k]) and trial[k] > 0 for k in TIMINGS)
             assert trial["open_ms"] <= trial["ready_ms"]
