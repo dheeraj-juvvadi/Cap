@@ -619,6 +619,8 @@ fn prepare_streaming_output(
     if !eligible || output.extension().and_then(|extension| extension.to_str()) != Some("mp4") {
         return None;
     }
+    // The audio worker can still fail while validating a trimmed source.
+    // Use the encoder's staging guard so it never writes over the last export.
     mp4::TemporaryExportOutput::stage(output).ok()
 }
 
@@ -1084,8 +1086,12 @@ mod cancellation_tests {
         };
         let staged = prepare();
         std::fs::write(staged.as_ref(), b"partial").unwrap();
-        drop(staged);
+        let worker = staged.clone();
+        assert!(staged.publish(&output).is_err());
         assert_eq!(std::fs::read(&output).unwrap(), b"original");
+        assert_eq!(std::fs::read(worker.as_ref()).unwrap(), b"partial");
+        drop(worker);
+        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 1);
 
         let staged = prepare();
         std::fs::write(staged.as_ref(), b"complete").unwrap();
