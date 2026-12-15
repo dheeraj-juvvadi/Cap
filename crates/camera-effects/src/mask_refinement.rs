@@ -119,7 +119,6 @@ impl MaskRefiner {
     }
 
     pub fn remove_weak_regions(&mut self, mask: &mut [f32]) {
-        const MIN_CONFIDENT_SAMPLES: usize = 8;
         let threshold = (peak(mask) * 0.5).clamp(0.1, 0.5);
         let width = self.width;
         let components = &mut self.components;
@@ -128,6 +127,7 @@ impl MaskRefiner {
             mask.fill(0.0);
             return;
         }
+        const MIN_CONFIDENT_SAMPLES: usize = 8;
         let height = components.row_starts.len() - 1;
         components.sizes.clear();
         components.sizes.resize(components.runs.len(), 0);

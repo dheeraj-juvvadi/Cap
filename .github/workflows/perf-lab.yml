@@ -1,4 +1,4 @@
-name: Check Vision segmentation and measure mask processing
+name: Verify presenter mask processing on the final candidate
 on:
   push:
     branches: [perf-lab/engine-dec15]

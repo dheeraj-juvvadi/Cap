@@ -354,9 +354,10 @@ impl Cleanup {
         refiner.fill_holes(&mut self.mask, max_hole);
         let smooth = !resized && self.previous.len() == self.mask.len();
         refiner.refine(&mut self.mask, &self.previous, &mut self.motion, smooth);
+        self.previous.clear();
+        self.previous.extend_from_slice(&self.mask);
         output.clear();
         output.extend(self.mask.iter().map(|value| (value * 255.0).round() as u8));
-        std::mem::swap(&mut self.previous, &mut self.mask);
     }
 }
 
