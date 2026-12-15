@@ -1,4 +1,4 @@
-name: Measure reordered keyframes and verify native seek output
+name: Check Vision segmentation and measure mask processing
 on:
   push:
     branches: [perf-lab/engine-dec15]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · playback'
+    name: '${{ matrix.os }} · camera masks'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
@@ -14,6 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
           - os: macos-15
             target: aarch64-apple-darwin
     env:
@@ -47,24 +49,9 @@ jobs:
           fi
           rustc -vV
           git rev-parse HEAD
-      - name: Verify decoder behavior
-        run: |
-          cargo fmt --all -- --check
-          cargo test --locked -p cap-video-decode --lib -- --test-threads=1
-          cargo clippy --locked -p cap-video-decode --no-deps -- -D warnings
-      - name: Prepare test media tools
+      - name: Set up FFmpeg CLI
+        if: runner.os == 'macOS'
         run: |
           if ! command -v ffmpeg >/dev/null; then HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg; fi
-          if ! ffmpeg -encoders 2>/dev/null | grep libx264; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg-full
-            echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
-          fi
-      - name: Compare same-process keyframes with and without reordering
-        run: |
-          (cd "$RUNNER_TEMP" && bash "$GITHUB_WORKSPACE/scripts/perf-lab/make-projects.sh")
-          bash scripts/perf-lab/bench-macos.sh "$BASE_SHA" "$RUNNER_TEMP"/{reordered,baseline}.cap/content/display.mp4 | tee "$RUNNER_TEMP/times.txt"
-          cat "$RUNNER_TEMP/times.txt" >> "$GITHUB_STEP_SUMMARY"
-      - name: Compare timestamps, sample lengths and visible NV12 bytes
-        run: |
-          bash scripts/perf-lab/verify-macos.sh "$BASE_SHA" "$RUNNER_TEMP"/{reordered,baseline}.cap/content/display.mp4 crates/video-decode/tests/fixtures/h264-decoder-lifecycle.mp4 | tee "$RUNNER_TEMP/seek.txt"
-          cat "$RUNNER_TEMP/seek.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare full masks and worker CPU
+        run: bash scripts/perf-lab/vision-runner.sh "$BASE_SHA"

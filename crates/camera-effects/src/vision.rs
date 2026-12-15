@@ -84,11 +84,6 @@ define_obj_type!(
     PersonInstanceMaskRequest(vn::Request)
 );
 
-define_obj_type!(
-    #[doc(alias = "VNInstanceMaskObservation")]
-    InstanceMaskObservation(vn::Observation)
-);
-
 impl PersonInstanceMaskRequest {
     /// macOS 14+. Looked up at runtime so older systems fall back to plain
     /// person segmentation.
@@ -100,21 +95,7 @@ impl PersonInstanceMaskRequest {
     }
 
     #[objc::msg_send(results)]
-    fn results(&self) -> Option<arc::R<ns::Array<InstanceMaskObservation>>>;
-}
-
-impl InstanceMaskObservation {
-    /// One byte per sample: 0 is background, 1..n the person instances.
-    #[objc::msg_send(instanceMask)]
-    fn instance_mask(&self) -> &cv::PixelBuf;
-
-    /// Returns a +1 buffer (`CF_RETURNS_RETAINED`): one per call.
-    #[objc::msg_send(generateMaskForInstances:error:)]
-    unsafe fn generate_mask_err<'ear>(
-        &self,
-        instances: &ns::IndexSet,
-        error: *mut Option<&'ear ns::Error>,
-    ) -> Option<arc::Retained<cv::PixelBuf>>;
+    fn results(&self) -> Option<arc::R<ns::Array<vn::InstanceMaskObservation>>>;
 }
 
 /// Person instance masks separate everyone in frame, so only the presenter
@@ -150,7 +131,6 @@ struct Session {
     input: Option<arc::R<cv::PixelBuf>>,
     transfer: Option<arc::R<vt::PixelTransferSession>>,
     cleanup: Cleanup,
-    instance_areas: Vec<usize>,
     repeat: RepeatedFrame,
 }
 
@@ -196,7 +176,6 @@ impl Session {
             input: None,
             transfer: None,
             cleanup: Cleanup::default(),
-            instance_areas: Vec::new(),
             repeat: RepeatedFrame::default(),
         }
     }
@@ -299,7 +278,6 @@ impl Session {
                 match observation {
                     Some(observation) => primary_person_mask(
                         &observation,
-                        &mut self.instance_areas,
                         &mut self.cleanup.mask,
                         &mut job.mask_dimensions,
                     )?,
@@ -334,7 +312,6 @@ impl Cleanup {
             .extend((0..width).map(|x| x * source_width / width * 4));
         let columns = &self.motion_columns;
         let motion = &mut self.motion;
-        motion.clear();
         motion.resize(width * height * 4, 0);
         with_locked_base(
             &mut frame.retained(),
@@ -377,10 +354,9 @@ impl Cleanup {
         refiner.fill_holes(&mut self.mask, max_hole);
         let smooth = !resized && self.previous.len() == self.mask.len();
         refiner.refine(&mut self.mask, &self.previous, &mut self.motion, smooth);
-        self.previous.clear();
-        self.previous.extend_from_slice(&self.mask);
         output.clear();
         output.extend(self.mask.iter().map(|value| (value * 255.0).round() as u8));
+        std::mem::swap(&mut self.previous, &mut self.mask);
     }
 }
 
@@ -422,12 +398,32 @@ fn write_bgra(
 /// The soft mask of the largest person, which for a camera bubble is the
 /// presenter.
 fn primary_person_mask(
-    observation: &InstanceMaskObservation,
-    areas: &mut Vec<usize>,
+    observation: &vn::InstanceMaskObservation,
     output: &mut Vec<f32>,
     dimensions: &mut (u32, u32),
 ) -> Result<(), String> {
-    let labels = observation.instance_mask();
+    // Vision excludes background from allInstances. A lone presenter
+    // already has the winning label, regardless of its numeric value.
+    let instances = observation.all_instances();
+    let selected = if instances.len() == 1 {
+        instances
+    } else {
+        let labels = observation.instance_mask();
+        let Some(primary) = largest_person(labels)? else {
+            output.clear();
+            output.resize(labels.width() * labels.height(), 0.0);
+            *dimensions = (labels.width() as u32, labels.height() as u32);
+            return Ok(());
+        };
+        ns::IndexSet::with_index(primary)
+    };
+    let mut error = None;
+    let mask = unsafe { observation.generate_mask_for_instances_err(&selected, &mut error) }
+        .ok_or_else(|| format!("Vision instance mask failed: {error:?}"))?;
+    read_mask(&mask, output, dimensions)
+}
+
+fn largest_person(labels: &cv::PixelBuf) -> Result<Option<usize>, String> {
     let (width, height) = (labels.width(), labels.height());
     let mut lanes = [[0; 256]; 4];
     with_locked_base(
@@ -444,23 +440,18 @@ fn primary_person_mask(
             Ok(())
         },
     )?;
-    areas.clear();
-    areas
-        .extend((0..256).map(|label| lanes.iter().map(|lane| lane[label] as usize).sum::<usize>()));
-    let Some(primary) = (1..areas.len())
-        .filter(|&label| areas[label] > 0)
-        .max_by_key(|&label| areas[label])
-    else {
-        output.clear();
-        output.resize(width * height, 0.0);
-        *dimensions = (width as u32, height as u32);
-        return Ok(());
-    };
-    let instances = ns::IndexSet::with_index(primary);
-    let mut error = None;
-    let mask = unsafe { observation.generate_mask_err(&instances, &mut error) }
-        .ok_or_else(|| format!("Vision instance mask failed: {error:?}"))?;
-    read_mask(&mask, output, dimensions)
+    Ok(largest_label(&lanes))
+}
+
+fn largest_label(lanes: &[[u32; 256]; 4]) -> Option<usize> {
+    (1..256)
+        .map(|label| {
+            let area: usize = lanes.iter().map(|lane| lane[label] as usize).sum();
+            (label, area)
+        })
+        .filter(|&(_, area)| area > 0)
+        .max_by_key(|&(_, area)| area)
+        .map(|(label, _)| label)
 }
 
 /// Tallies every label in `row`. Nearly every sample repeats its
@@ -758,6 +749,19 @@ mod tests {
                 assert_eq!(total, expected, "width {width} label {label}");
             }
         }
+    }
+
+    #[test]
+    fn person_selection_ignores_background_and_keeps_the_last_tied_label() {
+        let mut lanes = [[0; 256]; 4];
+        count_labels(&[0; 32], &mut lanes);
+        assert_eq!(largest_label(&lanes), None);
+        count_labels(&[42, 42, 42], &mut lanes);
+        assert_eq!(largest_label(&lanes), Some(42));
+        count_labels(&[255, 1, 255, 1, 255], &mut lanes);
+        assert_eq!(largest_label(&lanes), Some(255));
+        count_labels(&[42], &mut lanes);
+        assert_eq!(largest_label(&lanes), Some(42));
     }
 
     #[test]
