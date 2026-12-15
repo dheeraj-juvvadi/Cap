@@ -68,6 +68,42 @@ The first two overwrites had different RSS high-water marks, and neither side us
 Repeat with the same compare.py arguments and a new output directory, selecting `--cases aac-replace:8 aac-missing:8`.
 
 
+## GitHub-hosted comparisons
+
+### Ubuntu 24.04
+
+[Runner job](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49524214793/job/152471423615) · [Raw samples](bench/runs/linux/raw.jsonl) · [Comparisons](bench/runs/linux/checks.jsonl) · [Environment](bench/runs/linux/metadata.json)
+
+Linux x86_64, 4 logical processors. Root workspace, Rust 1.88.0, optimized development build at level 2 with debug information off. These figures are comparable within each host. They use a different build profile from the Mac release measurements.
+
+| Project | Pairs | Wall s | Change | Faster | CPU s | First progress ms | Open to save s | Peak MiB | Reused |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAC, first 10 s | 4 | 3.818 → 3.431 | −10.1% | 4/4 | 12.339 → 11.650 | 120 → 122 | 4.455 → 4.062 | 1,137 → 1,137 | 2 |
+| AAC, late 10 s | 4 | 3.724 → 3.423 | −8.1% | 4/4 | 12.521 → 11.571 | 149 → 148 | 4.369 → 4.079 | 1,195 → 1,192 | 2 |
+| Two original takes | 4 | 40.670 → 40.835 | +0.4% | 2/4 | 142.333 → 143.147 | 535 → 535 | 41.090 → 41.257 | 1,557 → 1,559 | 0 |
+| AAC, 10 of 20 s | 2 | 3.424 → 3.415 | −0.3% | 1/2 | 11.724 → 11.749 | 123 → 124 | 3.645 → 3.632 | 482 → 482 | 0 |
+| AAC, all 20 s | 2 | 6.693 → 6.686 | −0.1% | 2/2 | 23.146 → 23.077 | 124 → 130 | 6.913 → 6.899 | 487 → 485 | 0 |
+| Opus, first 10 s | 2 | 5.256 → 3.402 | −35.3% | 2/2 | 14.988 → 11.515 | 120 → 121 | 7.403 → 5.542 | 1,138 → 1,139 | 2 |
+| Opus, late 10 s | 2 | 6.509 → 3.488 | −46.4% | 2/2 | 15.462 → 11.790 | 147 → 149 | 8.707 → 5.671 | 1,198 → 1,194 | 2 |
+| AAC, immediate | 2 | 4.015 → 4.046 | +0.8% | 0/2 | 13.400 → 13.477 | 174 → 191 | 4.357 → 4.375 | 1,143 → 1,140 | 0 |
+
+30/30 pairs matched decoded video and stream timing. 30/30 matched decoded floating-point audio exactly. Counts include warm-ups.
+
+<details><summary>Startup and setup costs</summary>
+
+| Project | First preview ms | Audio ready ms | Export setup ms | Total CPU s | Paired wall difference ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| AAC, first 10 s | 325 → 317 | 637 → 627 | 39 → 39 | 14.194 → 13.500 | -386.9 |
+| AAC, late 10 s | 399 → 393 | 650 → 649 | 39 → 40 | 14.490 → 13.529 | -279.9 |
+| Two original takes | 414 → 431 | 414 → 431 | 161 → 178 | 143.525 → 144.328 | -14.9 |
+| AAC, 10 of 20 s | 220 → 217 | 220 → 217 | 40 → 41 | 12.294 → 12.305 | -9.7 |
+| AAC, all 20 s | 220 → 213 | 220 → 213 | 40 → 45 | 23.709 → 23.631 | -6.7 |
+| Opus, first 10 s | 302 → 309 | 2,148 → 2,141 | 38 → 38 | 19.527 → 16.072 | -1853.8 |
+| Opus, late 10 s | 402 → 389 | 2,198 → 2,183 | 37 → 38 | 20.227 → 16.533 | -3021.5 |
+| AAC, immediate | 342 → 328 | 342 → 329 | 61 → 57 | 14.675 → 14.702 | +31.1 |
+
+</details>
+
 ## Correctness
 
 57 paired cases, 114 executions. 80 exports completed and 34 were rejected or cancelled as expected. All 39 pairs producing two files matched on decoded frames, PCM and timestamps. See [AAC checks](correctness/runs/aac/checks.jsonl) and [Opus checks](correctness/runs/opus/checks.jsonl). Each pair uses the same patched executable with and without the editor hint. The valid edit made during an export intentionally completes in the ordinary arm and is rejected during the accelerated arm's second source check. This accounts for the odd count of successful files per codec.

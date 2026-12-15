@@ -1,0 +1,167 @@
+{
+  "os": "Linux",
+  "system": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "architecture": "x86_64",
+  "threads": 4,
+  "height": 720,
+  "python": "3.12.3",
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+  "fixtures": {
+    "display-20.mp4": {
+      "duration": 20.0,
+      "bytes": 1317008,
+      "sha256": "3be48f59a436af459d19444258cb9e808c81804e8cb534f6365d42494a775ab4"
+    },
+    "20/audio-input.m4a": {
+      "duration": 20.032,
+      "bytes": 395634,
+      "sha256": "bd31af3e4e9036e5781d4006dd7c79015110b168b0ddfeb6e7d006cf47c3a824",
+      "recording": {
+        "channels": 1,
+        "encoder": "aac",
+        "finalized_bytes": 395634,
+        "fragmented_bytes": 397016,
+        "sample_rate": 48000,
+        "seconds": 20,
+        "source_frames": 796672,
+        "fragment_count": 10,
+        "fragmented_sha256": "8b53c5d13d83c7a09b0c083360982d8c6c1cf26ee9d82e6878c8402659f285b5"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 1
+    },
+    "20/system_audio.m4a": {
+      "duration": 20.032,
+      "bytes": 46490,
+      "sha256": "a3412c24e80bbd464ab7b08456ec499ef94bdbbfd5976aa2c353f542acf5296a",
+      "recording": {
+        "channels": 2,
+        "encoder": "aac",
+        "finalized_bytes": 46490,
+        "fragmented_bytes": 45620,
+        "sample_rate": 48000,
+        "seconds": 20,
+        "source_frames": 790528,
+        "fragment_count": 10,
+        "fragmented_sha256": "5eff1797cc947be9e1e847ecec38d0836cd37528037fe917b4d4a8ce71d6a6a3"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2
+    },
+    "20/audio-input.ogg": {
+      "duration": 20.020021,
+      "bytes": 313226,
+      "sha256": "b062d7f8e6815f0da1a11f08b28c592aaf0f764778fd561aa8d9525fac5e8f4c",
+      "recording": {},
+      "codec_name": "opus",
+      "sample_rate": "48000",
+      "channels": 1
+    },
+    "20/system_audio.ogg": {
+      "duration": 20.020021,
+      "bytes": 29773,
+      "sha256": "1ef99b533125c9b4f09ef107a2e533e9b0113a2cd592e6b3d7047fe86bdaacb0",
+      "recording": {},
+      "codec_name": "opus",
+      "sample_rate": "48000",
+      "channels": 2
+    },
+    "display-1200.mp4": {
+      "duration": 1200.0,
+      "bytes": 84227226,
+      "sha256": "0d25a76d31b31130b8808b31ab6807b7ab7cfd95f92dd59edbb943c3354a43b0"
+    },
+    "1200/audio-input.m4a": {
+      "duration": 1200.021333,
+      "bytes": 23362781,
+      "sha256": "be40957dd7daf5f06507e9ac7b54a97fa0d8d726b784d69b20d9bd6c800fe1ea",
+      "recording": {
+        "channels": 1,
+        "encoder": "aac",
+        "finalized_bytes": 23362781,
+        "fragmented_bytes": 23427063,
+        "sample_rate": 48000,
+        "seconds": 1200,
+        "source_frames": 796672,
+        "fragment_count": 599,
+        "fragmented_sha256": "3add7dd2dd382412bbee39b071d9a1865749b3ca41096ae5bb1966b5a414e034"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 1
+    },
+    "1200/system_audio.m4a": {
+      "duration": 1200.021333,
+      "bytes": 1889401,
+      "sha256": "e81f1aea04ea08643af04fd35dffd02cf24dd845220463cdd60d28754fbcfa64",
+      "recording": {
+        "channels": 2,
+        "encoder": "aac",
+        "finalized_bytes": 1889401,
+        "fragmented_bytes": 1833155,
+        "sample_rate": 48000,
+        "seconds": 1200,
+        "source_frames": 790528,
+        "fragment_count": 599,
+        "fragmented_sha256": "c94c21c44ab989d143669ac0d13ab6666dd796f5dde2a21dcb7e4155f34b9cb6"
+      },
+      "codec_name": "aac",
+      "sample_rate": "48000",
+      "channels": 2
+    },
+    "1200/audio-input.ogg": {
+      "duration": 1200.0215,
+      "bytes": 18819528,
+      "sha256": "1ecb71ee3f33b8b9f938533881776556c021e1cca8e280936c255ad6fe129b80",
+      "recording": {},
+      "codec_name": "opus",
+      "sample_rate": "48000",
+      "channels": 1
+    },
+    "1200/system_audio.ogg": {
+      "duration": 1200.0215,
+      "bytes": 1187902,
+      "sha256": "47a0395fed25e29292db3a7a59b9cd06669d8f13653969f5c3610737f001c6ae",
+      "recording": {},
+      "codec_name": "opus",
+      "sample_rate": "48000",
+      "channels": 2
+    }
+  },
+  "cases": [
+    [
+      "aac-head",
+      4
+    ],
+    [
+      "aac-tail",
+      4
+    ],
+    [
+      "reference",
+      4
+    ],
+    [
+      "aac-short",
+      2
+    ],
+    [
+      "aac-full",
+      2
+    ],
+    [
+      "head",
+      2
+    ],
+    [
+      "tail",
+      2
+    ],
+    [
+      "aac-cold",
+      2
+    ]
+  ]
+}
