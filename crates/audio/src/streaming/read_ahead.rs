@@ -107,9 +107,21 @@ impl AudioStream {
                 let mut decoder = start.recv().map_err(|_| stopped(0))?;
                 let frames = MAX_CHUNK_FRAMES / usize::from(decoder.channels());
                 while let ChunkRead::Chunk(chunk) = decoder.read_chunk(frames)? {
-                    if tx.send(chunk).is_err()
-                        || through.is_some_and(|end| decoder.position() >= end)
-                    {
+                    if tx.send(chunk).is_err() {
+                        return decoder.validate_to_end();
+                    }
+                    if through.is_some_and(|end| decoder.position() >= end) {
+                        // Only the unused tail remains. Let Windows schedule ready
+                        // video frames ahead of this worker on CPU-bound exports.
+                        #[cfg(windows)]
+                        {
+                            use windows::Win32::System::Threading::{
+                                GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+                            };
+                            let _ = unsafe {
+                                SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL)
+                            };
+                        }
                         return decoder.validate_to_end();
                     }
                 }
