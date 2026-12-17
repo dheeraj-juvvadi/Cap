@@ -27,7 +27,7 @@ bins = {"before": a.before.resolve(), "after": a.after.resolve()}
 if a.original: bins={"before":bins["before"],"original":a.original.resolve(),"after":bins["after"]}
 music = a.repo / "apps/desktop-gpui/assets/music/lofi-study-calm-peaceful-chill-hop-fassounds.mp3"
 voice_hash=hashlib.sha256(a.voice.read_bytes()).hexdigest()
-metadata={"voice_sha256":voice_hash,"os":platform.platform(),"cpu":platform.processor(),"cores":os.cpu_count(),"height":os.environ["BENCH_HEIGHT"],"fps":os.environ["BENCH_FPS"],"source":os.environ.get("GITHUB_SHA"),"main":os.environ.get("BASE_SHA"),"original":os.environ.get("OLD_SHA"),"candidate":os.environ.get("CANDIDATE_SHA"),"profile":os.environ.get("PROFILE")}
+metadata={"voice_sha256":voice_hash,"os":platform.platform(),"cpu":platform.processor(),"cores":os.cpu_count(),"height":os.environ["BENCH_HEIGHT"],"fps":os.environ["BENCH_FPS"],"source":os.environ.get("GITHUB_SHA"),"main":os.environ.get("BASE_SHA"),"original":os.environ.get("OLD_SHA"),"candidate":os.environ.get("CANDIDATE_SHA"),"profile":os.environ.get("PROFILE"),"offset":os.environ.get("ORDER_OFFSET"),"lane":os.environ.get("LANE")}
 print(metadata,flush=True)
 (a.work/"metadata.json").write_text(json.dumps(metadata))
 env = os.environ.copy()
@@ -37,7 +37,7 @@ env["LD_LIBRARY_PATH"] = f"{native}/lib:{a.repo}/target/debug:" + env.get("LD_LI
 if sys.platform=="darwin":env["ORT_DYLIB_PATH"] = str(native / "onnxruntime/lib/libonnxruntime.dylib")
 env["CAP_GPUI_APP_DATA_DIR"] = str(a.work / "profile")
 print(platform.platform(), platform.machine(), flush=True)
-print("Input", a.voice.stat().st_size, "bytes. Same fixture per pair, alternating AB/BA.", flush=True)
+print("Input", a.voice.stat().st_size, "bytes. Same fixture across builds, rotating order.", flush=True)
 
 
 def fixture(kind, project):
@@ -110,6 +110,7 @@ def trial(mode, kind, side, project, pair):
     path = a.work / (stem + "." + ("mp4" if mode in ("mp4", "turbo", "gpui") else mode))
     command = [bins[side]] + ([] if mode=="gpui" else [mode]) + [project, path]
     log = a.work / (stem + ".log")
+    print("Running",stem,flush=True)
     with log.open("w") as report:
         child = subprocess.Popen(command, env=env, stdout=report, stderr=report)
         child.wait(timeout=900)
@@ -161,7 +162,7 @@ for case in a.modes:
         sides=list(bins)
         if len(sides)==3:
             import itertools
-            order=list(itertools.permutations(sides))[(i-1)%6]
+            order=list(itertools.permutations(sides))[(i-1+int(os.environ.get("ORDER_OFFSET",0)))%6]
         else:
             order=sides if i%2 else sides[::-1]
         pair = [trial(mode,kind,s,fixtures[s],i) for s in order]

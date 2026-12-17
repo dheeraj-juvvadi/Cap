@@ -1,12 +1,12 @@
-name: Cross-check release audio exports on two Windows runners
+name: Compare Windows MP4 exports and decoded output across three builds
 on:
   push:
     branches: [perf-lab/music-win-dec17]
 permissions:
   contents: read
 jobs:
-  verify:
-    name: '${{ matrix.os }} · three-way release comparison'
+  compile:
+    name: '${{ matrix.os }} · build release binaries'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 105
@@ -16,13 +16,10 @@ jobs:
         include:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
-          - os: windows-2022
-            target: x86_64-pc-windows-msvc
     env:
       PROFILE: release
       CANDIDATE_SHA: b761d3c7076e57027b183cdd51c34b68fb14ef15
       OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
-      BENCH_PLAN: 'official-wav:24 official-mp3:12 dual-wav:6 speech-wav:6 cut-wav:6 cut-mp3:6 overlap-wav:6 tail-wav:6 plain-wav:6'
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -65,29 +62,90 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Build main, the reviewed PR and the new revision
+        run: bash scripts/perf-lab/run.sh build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  measure:
+    needs: compile
+    name: '${{ matrix.lane }} · complete MP4 exports'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: windows-2025
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: cut-a
+            cases: 'trim-mp4:2'
+            offset: 0
+            fps: 30
+          - lane: cut-b
+            cases: 'trim-mp4:2'
+            offset: 2
+            fps: 30
+          - lane: cut-c
+            cases: 'trim-mp4:2'
+            offset: 4
+            fps: 30
+          - lane: reference
+            cases: 'official-mp4:2'
+            offset: 0
+            fps: 15
+          - lane: turbo
+            cases: 'trim-turbo:2'
+            offset: 4
+            fps: 30
+    env:
+      PROFILE: release
+      CANDIDATE_SHA: b761d3c7076e57027b183cdd51c34b68fb14ef15
+      OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
+      BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
+      LANE: ${{ matrix.lane }}
+      ORDER_OFFSET: ${{ matrix.offset }}
+      BENCH_PLAN: ${{ matrix.cases }}
+      BENCH_HEIGHT: '360'
+      BENCH_FPS: ${{ matrix.fps }}
+      RUST_TARGET_TRIPLE: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: CapSoftware/cap-performance-fixtures
           ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
           path: performance-fixtures
           persist-credentials: false
-      - name: Install a decoder for independent output comparisons
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench
+      - name: Install native media libraries
+        run: node scripts/setup.js
+      - name: Identify the display adapter and media libraries
+        shell: pwsh
         run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
-            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
-          fi
-      - name: Build main, the reviewed PR and the new revision
-        run: bash scripts/perf-lab/run.sh build
-      - name: Compare WAV and MP3 at 48 kHz
-        run: bash scripts/perf-lab/run.sh measure
+          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Rotate all three builds and compare decoded video, audio and timestamps
+        run: |
+          ffmpeg -version | sed -n '1p'
+          sha256sum "$RUNNER_TEMP"/bench/*.exe
+          bash scripts/perf-lab/run.sh measure
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: release-${{ matrix.os }}-audio
+          name: mp4-${{ matrix.lane }}
           path: |
             ${{ runner.temp }}/results/*.jsonl
             ${{ runner.temp }}/results/*.json
