@@ -1,7 +1,7 @@
 use crate::{AudioRenderer, InputSounds, SegmentMedia};
 use cap_audio::{
-    AudioData, AudioRendererTrack, AudioSampleSource, AudioStream, AudioStreamError, ChunkRead,
-    StereoMode, VOICE_PREROLL_SAMPLES, VOICE_PROFILE_SAMPLES, VOICE_TONE_LOOKAHEAD_SAMPLES,
+    AudioData, AudioRendererTrack, AudioSampleSource, AudioStream, AudioStreamError, StereoMode,
+    VOICE_PREROLL_SAMPLES, VOICE_PROFILE_SAMPLES, VOICE_TONE_LOOKAHEAD_SAMPLES,
     VOICE_TONE_LOOKBEHIND_SAMPLES, VOICE_WINDOW_PADDING_SAMPLES, VoiceAudio, VoiceEnhancer,
     VoiceProfile, VoiceSource, VoiceTone, VoiceToneSettings,
 };
@@ -16,6 +16,9 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
+
+mod read_ahead;
+use read_ahead::ReadAheadPlan;
 
 pub(crate) const EXPORT_AUDIO_BLOCK_SAMPLES: usize = 4_096;
 const MAX_PARALLEL_AUDIO_SOURCES: usize = 4;
@@ -189,6 +192,7 @@ fn run_source_jobs<T: Send, R: Send>(
 pub struct ExportAudioRenderer {
     renderer: AudioRenderer,
     sources: ExportAudioSources,
+    output: Vec<f32>,
     failure: Option<ExportAudioError>,
 }
 
@@ -248,6 +252,11 @@ impl ExportAudioPreparation {
         })
     }
 
+    pub fn start_read_ahead(&mut self) -> Result<(), ExportAudioError> {
+        self.sources
+            .prefetch(|_, _| Some(ReadAheadPlan::Continuous))
+    }
+
     pub fn finish(
         self,
         segments: &[SegmentMedia],
@@ -274,6 +283,7 @@ impl ExportAudioPreparation {
         Ok(ExportAudioRenderer {
             renderer: AudioRenderer::new(Vec::new()),
             sources: self.sources,
+            output: Vec::new(),
             failure: None,
         })
     }
@@ -365,6 +375,60 @@ impl ExportAudioRenderer {
         ExportAudioPreparation::open(recording, meta, cancellation, abort)?.finish(segments)
     }
 
+    /// For forward cuts, the final recording block can be decoded before the
+    /// last video frame arrives. Drain the unused tail while video is running.
+    pub fn prefetch_trimmed_audio(
+        &mut self,
+        project: &ProjectConfiguration,
+        recordings: &cap_rendering::ProjectRecordingsMeta,
+    ) -> Result<(), ExportAudioError> {
+        let Some(timeline) = &project.timeline else {
+            return Ok(());
+        };
+        if timeline.audio_segments.is_empty()
+            || !timeline.transitions.is_empty()
+            || !timeline.hold_windows().is_empty()
+        {
+            return Ok(());
+        }
+        self.sources.prefetch(|index, track| {
+            let segment = recordings.segments.get(index)?;
+            let audio = if track.mic {
+                segment.mic.as_ref()?
+            } else {
+                segment.system_audio.as_ref()?
+            };
+            let last = timeline
+                .segments
+                .iter()
+                .rev()
+                .find(|s| s.recording_clip as usize == index)?;
+            let offsets = project
+                .clips
+                .iter()
+                .find(|clip| clip.index == last.recording_clip)
+                .map(|clip| clip.offsets)
+                .unwrap_or_default();
+            let rate = f64::from(AudioData::SAMPLE_RATE);
+            let needs_voice_window = track.mic
+                && (project.audio.improve
+                    || timeline.segments.iter().any(|segment| {
+                        segment.recording_clip == last.recording_clip
+                            && crate::audio::segment_voice_tone(segment).is_some()
+                    }));
+            let padding = if needs_voice_window {
+                MAX_ENHANCED_WINDOW_SAMPLES
+            } else {
+                EXPORT_AUDIO_BLOCK_SAMPLES
+            };
+            let end = ((last.end * rate).ceil() as usize)
+                .saturating_add_signed(track.offset(&offsets))
+                .saturating_add(padding);
+            // Container duration is a scheduling hint only, never an EOF.
+            (audio.duration * rate > end as f64).then_some(ReadAheadPlan::Through(end as u64))
+        })
+    }
+
     pub fn take_unused_sources(
         &mut self,
         project: &ProjectConfiguration,
@@ -412,9 +476,15 @@ impl ExportAudioRenderer {
         if let Some(error) = &self.failure {
             return Err(error.clone());
         }
-        let result = self
-            .renderer
-            .render_export_chunks(&mut self.sources, samples, project, emit);
+        self.output
+            .resize(samples.min(EXPORT_AUDIO_BLOCK_SAMPLES) * 2, 0.0);
+        let result = self.renderer.render_export_chunks(
+            &mut self.sources,
+            &mut self.output,
+            samples,
+            project,
+            emit,
+        );
         if let Err(error) = &result {
             self.failure = Some(error.clone());
         }
@@ -440,6 +510,31 @@ pub(crate) struct ExportAudioSources {
 }
 
 impl ExportAudioSources {
+    fn prefetch(
+        &mut self,
+        plan: impl Fn(usize, &ExportAudioTrack) -> Option<ReadAheadPlan>,
+    ) -> Result<(), ExportAudioError> {
+        if self.tracks.iter().flatten().count() > MAX_PARALLEL_AUDIO_SOURCES {
+            return Ok(());
+        }
+        for (index, tracks) in self.tracks.iter_mut().enumerate() {
+            for mut track in std::mem::take(tracks) {
+                if let Some(plan) = plan(index, &track) {
+                    track.source =
+                        track
+                            .source
+                            .prefetch(plan)
+                            .map_err(|error| ExportAudioError::Worker {
+                                source_index: track.source_index,
+                                message: error.to_string(),
+                            })?;
+                }
+                tracks.push(track);
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn check_cancelled(&self) -> Result<(), ExportAudioError> {
         if self.cancellation.load(Ordering::Relaxed) || self.abort.load(Ordering::Relaxed) {
             Err(ExportAudioError::Cancelled)
@@ -579,7 +674,7 @@ impl ExportAudioSources {
 }
 
 struct ExportAudioTrack {
-    source: AudioStream,
+    source: read_ahead::TrackSource,
     source_index: usize,
     path: PathBuf,
     mic: bool,
@@ -611,7 +706,7 @@ impl ExportAudioTrack {
                 source,
             })?;
         Ok(Self {
-            source,
+            source: read_ahead::TrackSource::Inline(Box::new(source)),
             source_index,
             path: path.to_path_buf(),
             mic,
@@ -726,30 +821,25 @@ impl ExportAudioTrack {
         self.samples.truncate(self.samples.len() - discard);
         self.source_start = retained_start;
         while self.eof.is_none() && self.source.position() < end as u64 {
-            let wanted = (end as u64 - self.source.position()).min(12_000) as usize;
-            match self
+            let position = usize::try_from(self.source.position())
+                .map_err(|_| ExportAudioError::InvalidWindow)?;
+            let wanted = (end - position).min(12_000);
+            let read = self
                 .source
-                .read_chunk(wanted)
+                .read_samples(wanted, |samples| {
+                    let discard = retained_start
+                        .saturating_sub(position)
+                        .min(samples.len() / channels)
+                        * channels;
+                    self.samples.extend_from_slice(&samples[discard..]);
+                })
                 .map_err(|source| ExportAudioError::Source {
                     source_index: self.source_index,
                     path: self.path.clone(),
                     source,
-                })? {
-                ChunkRead::Chunk(chunk) => {
-                    let chunk_start = usize::try_from(chunk.source_start_sample)
-                        .map_err(|_| ExportAudioError::InvalidWindow)?;
-                    let discard = retained_start
-                        .saturating_sub(chunk_start)
-                        .min(chunk.samples.len() / channels)
-                        * channels;
-                    self.samples.extend_from_slice(&chunk.samples[discard..]);
-                }
-                ChunkRead::Eof { next_sample } => {
-                    self.eof = Some(
-                        usize::try_from(next_sample)
-                            .map_err(|_| ExportAudioError::InvalidWindow)?,
-                    );
-                }
+                })?;
+            if !read {
+                self.eof = Some(position);
             }
         }
         self.available_end = self.eof.unwrap_or(end.max(self.source.position() as usize));
@@ -1085,21 +1175,21 @@ mod tests {
         );
         for track in renderer.sources.tracks.iter_mut().flatten() {
             let reference = AudioData::from_file(&track.path).unwrap();
-            let ChunkRead::Chunk(chunk) = track.source.read_chunk(257).unwrap() else {
-                panic!("prepared source unexpectedly empty");
-            };
-            assert_eq!(chunk.source_start_sample, 0);
-            assert_eq!(
-                chunk
-                    .samples
-                    .iter()
-                    .map(|value| value.to_bits())
-                    .collect::<Vec<_>>(),
-                reference.samples()[..chunk.samples.len()]
-                    .iter()
-                    .map(|value| value.to_bits())
-                    .collect::<Vec<_>>(),
-            );
+            assert_eq!(track.source.position(), 0);
+            let read = track
+                .source
+                .read_samples(257, |samples| {
+                    assert_eq!(samples.len(), 257 * reference.channels() as usize);
+                    assert!(
+                        samples
+                            .iter()
+                            .zip(reference.samples())
+                            .all(|(actual, expected)| actual.to_bits() == expected.to_bits())
+                    );
+                })
+                .unwrap();
+            assert!(read);
+            assert_eq!(track.source.position(), 257);
         }
         assert!(!user.load(Ordering::Relaxed));
         assert!(!abort.load(Ordering::Relaxed));
@@ -1265,6 +1355,7 @@ mod tests {
                     abort: cancellation.clone(),
                     cancellation,
                 },
+                output: Vec::new(),
                 failure: None,
             },
         )
@@ -2084,7 +2175,9 @@ mod tests {
 
     #[test]
     fn timeline_music_matches_full_renderer_across_cuts_holds_transitions_and_tails() {
-        assert_bounded_sink_variants(32..=34, &[7, 800, 1_600, 4_097, 48_001]);
+        for prefetch in [false, true] {
+            assert_sink_variants(32..=34, &[7, 800, 1_600, 4_097, 48_001], prefetch);
+        }
     }
 
     #[test]
@@ -2142,6 +2235,7 @@ mod tests {
                 cancellation: Arc::new(AtomicBool::new(false)),
                 abort: Arc::new(AtomicBool::new(false)),
             },
+            output: Vec::new(),
             failure: None,
         };
         renderer
@@ -2231,6 +2325,14 @@ mod tests {
     }
 
     fn assert_bounded_sink_variants(variants: impl IntoIterator<Item = usize>, requests: &[usize]) {
+        assert_sink_variants(variants, requests, false);
+    }
+
+    fn assert_sink_variants(
+        variants: impl IntoIterator<Item = usize>,
+        requests: &[usize],
+        prefetch: bool,
+    ) {
         ffmpeg::init().unwrap();
         let directory = tempfile::tempdir().unwrap();
         let paths =
@@ -2408,6 +2510,12 @@ mod tests {
             }
             for &request in requests {
                 let (mut reference, mut candidate) = fixture(&paths, &data);
+                if prefetch {
+                    candidate
+                        .sources
+                        .prefetch(|_, _| Some(ReadAheadPlan::Continuous))
+                        .unwrap();
+                }
                 reference = reference
                     .with_music(music.clone())
                     .with_input_sounds(sounds.clone());
@@ -2689,6 +2797,54 @@ mod tests {
     }
 
     #[test]
+    fn prefetched_sources_preserve_windows_and_validate_unread_samples() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("source.wav");
+        let frames = 480_007;
+        write_wav(&path, frames, 2);
+        let full = AudioData::from_file(&path).unwrap();
+        let user = Arc::new(AtomicBool::new(false));
+        let abort = Arc::new(AtomicBool::new(false));
+        for plan in [ReadAheadPlan::Continuous, ReadAheadPlan::Through(76_000)] {
+            let mut track = ExportAudioTrack::open(&path, 0, true, 0.0, &user, &abort).unwrap();
+            track.source = track.source.prefetch(plan).unwrap();
+            for (start, end) in [(7, 15), (23_977, 24_123), (71_998, 75_001)] {
+                track.prepare(start, end, 0).unwrap();
+                assert_eq!(
+                    track.samples,
+                    full.samples()[start as usize * 2..end as usize * 2]
+                );
+                assert_eq!(track.source.position(), end as u64);
+            }
+            assert_eq!(track.source.validate_to_end().unwrap(), frames as u64);
+            assert_eq!(track.source.position(), frames as u64);
+        }
+        assert_eq!(Arc::strong_count(&user), 1);
+        assert!(!abort.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn dropping_or_cancelling_with_unread_audio_joins_the_decoder() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("source.wav");
+        write_wav(&path, 480_007, 1);
+        let user = Arc::new(AtomicBool::new(false));
+        let abort = Arc::new(AtomicBool::new(false));
+        for cancel in [false, true] {
+            let mut track = ExportAudioTrack::open(&path, 0, true, 0.0, &user, &abort).unwrap();
+            track.source = track.source.prefetch(ReadAheadPlan::Continuous).unwrap();
+            track.prepare(0, 1, 0).unwrap();
+            if cancel {
+                user.store(true, Ordering::Relaxed);
+                assert!(track.source.validate_to_end().unwrap_err().is_cancelled());
+            }
+            drop(track);
+            assert_eq!(Arc::strong_count(&user), 1);
+            assert!(!abort.load(Ordering::Relaxed));
+        }
+    }
+
+    #[test]
     fn source_windows_reject_backward_reads_and_keep_failures_sticky() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("source.wav");
@@ -2711,6 +2867,7 @@ mod tests {
                 cancellation: cancellation.clone(),
                 abort: cancellation.clone(),
             },
+            output: Vec::new(),
             failure: None,
         };
         let error = candidate

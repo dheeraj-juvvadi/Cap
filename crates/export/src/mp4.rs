@@ -454,6 +454,11 @@ impl Mp4ExportSettings {
         let audio_cancellation = audio_control.as_ref().map(|control| control.stop.clone());
         let user_cancellation = audio_control.as_ref().map(|control| control.user.clone());
         let temporary_output = base.staged_output.clone();
+        if let Some(audio) = &mut streaming_audio {
+            audio
+                .prefetch_trimmed_audio(&base.project_config, &base.recordings)
+                .map_err(|error| error.to_string())?;
+        }
         let unused_audio = streaming_audio
             .as_mut()
             .and_then(|audio| audio.take_unused_sources(&base.project_config));
