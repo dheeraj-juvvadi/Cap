@@ -1,4 +1,4 @@
-name: Compare Windows release music exports across three builds
+name: Verify Windows recording and music decode overlap
 on:
   push:
     branches: [perf-lab/music-win-dec17]
@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · release audio exports'
+    name: '${{ matrix.os }} · paired audio and MP4 exports'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 105
@@ -17,10 +17,10 @@ jobs:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
-      PROFILE: release
-      CANDIDATE_SHA: f91c2f92f8effb2072aeaf330ba2c24ab05bc438
+      PROFILE: opt2
+      CANDIDATE_SHA: b4100b27eebc37c681a4ac3e61a1d2953905cc55
       OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
-      BENCH_PLAN: 'official-wav:18 speech-wav:6 cut-wav:6 official-mp3:6 cut-mp3:6 dual-wav:6 plain-wav:6'
+      BENCH_PLAN: 'official-wav:12 dual-wav:6 speech-wav:6 cut-wav:6 official-mp3:6 cut-mp3:6 plain-wav:6'
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -41,7 +41,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-release' || 'cap-resident-optimized-dec15' }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-opt2' || 'cap-resident-optimized-dec15' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -78,12 +78,31 @@ jobs:
           elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
-      - name: Compare complete exports in alternating order
-        run: bash scripts/perf-lab/run.sh
+      - name: Build main, the reviewed PR and the new revision
+        run: bash scripts/perf-lab/run.sh build
+      - name: Compare WAV and MP3 at 48 kHz
+        run: bash scripts/perf-lab/run.sh measure
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: music-exports-${{ matrix.os }}
+          name: windows-audio
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
+          retention-days: 30
+      - name: Compare MP4 with music, same WARP host
+        if: "!cancelled()"
+        env:
+          BENCH_HEIGHT: '360'
+          BENCH_FPS: '30'
+          BENCH_PLAN: 'trim-mp4:6'
+        run: |
+          if [[ -d "$RUNNER_TEMP/results" ]]; then mv "$RUNNER_TEMP/results" "$RUNNER_TEMP/completed-audio"; fi
+          bash scripts/perf-lab/run.sh measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-mp4
           path: |
             ${{ runner.temp }}/results/*.jsonl
             ${{ runner.temp }}/results/*.json

@@ -867,6 +867,11 @@ pub(crate) async fn export<F: FnMut(u32) -> bool + Send + 'static>(
         failure: Mutex::new(None),
     });
 
+    if let Some(audio) = &mut streaming_audio {
+        audio
+            .prefetch_trimmed_audio(&base.project_config, &base.recordings)
+            .map_err(|error| error.to_string())?;
+    }
     let unused_audio = streaming_audio
         .as_mut()
         .and_then(|audio| audio.take_unused_sources(&base.project_config));

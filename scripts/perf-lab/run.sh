@@ -9,6 +9,7 @@ if [[ "$RUNNER_OS" == Windows ]]; then
   cp target/native-deps/dxc/dxcompiler.dll target/native-deps/dxc/dxil.dll "$work/bench/"
 fi
 export PYTHONUTF8=1
+if [[ "${1:-all}" != measure ]]; then
 ffmpeg -version | sed -n '1p'
 rustc -Vv
 git rev-parse HEAD "$BASE_SHA" "$OLD_SHA" "$CANDIDATE_SHA"
@@ -35,9 +36,11 @@ for side in "${sides[@]}"; do
   shasum -a 256 "$work/bench/$side$suffix" 2>/dev/null || sha256sum "$work/bench/$side$suffix"
 done
 git diff --exit-code -- crates
+if [[ "${1:-all}" == build ]]; then exit 0; fi
+fi
 unset LD_LIBRARY_PATH DYLD_LIBRARY_PATH
 voice="$work/bench/voice.mp3"
-if ! curl -fsSL --retry 2 --max-time 90 https://archive.org/download/adventures_sherlock_holmes_rg_librivox/adventuresholmes_01_doyle_64kb.mp3 -o "$voice" || ! echo "08dbdb62400d61e51ef3bc1cb6112306c5cf253821f5f295e2b0b698d35e70f2  $voice" | sha256sum -c -; then
+if [[ ! -e "$voice" ]] && ( ! curl -fsSL --retry 2 --max-time 90 https://archive.org/download/adventures_sherlock_holmes_rg_librivox/adventuresholmes_01_doyle_64kb.mp3 -o "$voice" || ! echo "08dbdb62400d61e51ef3bc1cb6112306c5cf253821f5f295e2b0b698d35e70f2  $voice" | sha256sum -c - ); then
   echo "Archive unavailable, using an explicitly identified loop of the reference mic"
   ffmpeg -nostdin -y -v error -stream_loop -1 -i performance-fixtures/reference-recording.cap/content/segments/segment-0/audio-input.ogg -t 1670.635 -ar 22050 -ac 1 -c:a libmp3lame -b:a 64k "$voice"
 fi
