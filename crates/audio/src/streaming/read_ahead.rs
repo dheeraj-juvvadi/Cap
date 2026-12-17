@@ -14,6 +14,8 @@ use std::{
 
 pub struct AudioStream(Source);
 
+const TRIMMED_QUEUE_BLOCKS: usize = 6 * 1024 * 1024 / (MAX_CHUNK_FRAMES * size_of::<f32>());
+
 enum Source {
     Inline(Box<Decoder>),
     Buffered(ReadAhead),
@@ -90,9 +92,14 @@ impl AudioStream {
             return;
         };
         let (handoff, start) = mpsc::sync_channel::<Box<Decoder>>(1);
-        // A short cut can otherwise stall validation until the final seconds of video.
-        // Cap queued PCM at 32 x 192 kB per trimmed track, regardless of source length.
-        let (tx, rx) = mpsc::sync_channel(if through.is_some() { 32 } else { 3 });
+        // The small mixing queue leaves too little video time to validate a long
+        // tail. A trimmed track can queue up to 6 MiB, plus one block at either end.
+        let capacity = if through.is_some() {
+            TRIMMED_QUEUE_BLOCKS
+        } else {
+            3
+        };
+        let (tx, rx) = mpsc::sync_channel(capacity);
         // Keep the inline reader if the OS cannot create another thread.
         let Ok(worker) = thread::Builder::new()
             .name("export-decode".into())
