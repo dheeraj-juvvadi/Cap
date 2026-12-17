@@ -1,4 +1,4 @@
-name: Measure MP4 rendering with music on Windows merged
+name: Measure MP4 rendering with music on Windows priority
 on:
   push:
     branches: [perf-lab/music-win-dec17]
@@ -18,8 +18,8 @@ jobs:
             target: x86_64-pc-windows-msvc
     env:
       PROFILE: release
-      CANDIDATE_SHA: 4644f969f590937b741f189b4638f98f918effd4
-      OLD_SHA: 6e3e8bdadb5fc187fb988638eaf033fb2ccd7ce0
+      CANDIDATE_SHA: d93f349f2e0a091aff4f112411ecea7108c04d1e
+      OLD_SHA: 4644f969f590937b741f189b4638f98f918effd4
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -81,16 +81,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: windows-2022
+            lane: light-2022
+            cases: 'single-mp4:6 small-mp4:6'
+            offset: 3
+            fps: 15
+            height: 360
           - os: windows-2025
-            lane: short
-            cases: 'single-mp4:6'
+            lane: light
+            cases: 'single-mp4:6 small-mp4:6'
             offset: 0
             fps: 15
             height: 360
           - os: windows-2025
-            lane: full
-            cases: 'official-mp4:6'
-            offset: 0
+            lane: short
+            cases: 'single-mp4:6 small-turbo:6'
+            offset: 2
             fps: 15
             height: 360
           - os: windows-2025
@@ -99,52 +105,10 @@ jobs:
             offset: 0
             fps: 15
             height: 360
-          - os: windows-2025
-            lane: cut-b
-            cases: 'trim-mp4:2'
-            offset: 2
-            fps: 15
-            height: 360
-          - os: windows-2025
-            lane: cut-c
-            cases: 'trim-mp4:2'
-            offset: 4
-            fps: 15
-            height: 360
-          - os: windows-2022
-            lane: light-2022
-            cases: 'small-mp4:6'
-            offset: 3
-            fps: 30
-            height: 360
-          - os: windows-2025
-            lane: turbo
-            cases: 'small-turbo:6'
-            offset: 4
-            fps: 15
-            height: 360
-          - os: windows-2025
-            lane: hd
-            cases: 'small-mp4:6'
-            offset: 0
-            fps: 30
-            height: 720
-          - os: windows-2025
-            lane: controls
-            cases: 'official-wav:6 official-mp3:6 dual-wav:6 control-mp4:2'
-            offset: 1
-            fps: 15
-            height: 360
-          - os: windows-2025
-            lane: light
-            cases: 'small-mp4:6'
-            offset: 0
-            fps: 15
-            height: 360
     env:
       PROFILE: release
-      CANDIDATE_SHA: 4644f969f590937b741f189b4638f98f918effd4
-      OLD_SHA: 6e3e8bdadb5fc187fb988638eaf033fb2ccd7ce0
+      CANDIDATE_SHA: d93f349f2e0a091aff4f112411ecea7108c04d1e
+      OLD_SHA: 4644f969f590937b741f189b4638f98f918effd4
       BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
       LANE: ${{ matrix.lane }}
       ORDER_OFFSET: ${{ matrix.offset }}
@@ -209,7 +173,7 @@ jobs:
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
       RUST_MIN_STACK: 16777216
-      BASE_SHA: 4644f969f590937b741f189b4638f98f918effd4
+      BASE_SHA: d93f349f2e0a091aff4f112411ecea7108c04d1e
     defaults:
       run:
         shell: bash
