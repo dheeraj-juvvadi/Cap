@@ -563,10 +563,7 @@ struct StitchInput {
     total_frames: u32,
     first_chunk: mpsc::Receiver<ExportFrame>,
     later_chunks: Vec<(u32, mpsc::Receiver<Result<SpooledChunk, String>>)>,
-    project: Arc<ProjectConfiguration>,
-    project_path: PathBuf,
-    audio_segments: Vec<cap_editor::AudioSegment>,
-    input_sounds: Option<Arc<InputSounds>>,
+    audio: Option<(ExportAudioSource, ProjectConfiguration)>,
     streaming_audio: Option<ExportAudioRenderer>,
     sample_timing: Option<Arc<SampleTiming>>,
 }
@@ -581,10 +578,7 @@ fn stitch<F: FnMut(u32) -> bool>(
         total_frames,
         first_chunk,
         later_chunks,
-        project,
-        project_path,
-        audio_segments,
-        input_sounds,
+        audio,
         mut streaming_audio,
         sample_timing,
     } = input;
@@ -598,14 +592,7 @@ fn stitch<F: FnMut(u32) -> bool>(
     };
     let failure = |error: String| Mp4PipelineError::Failure(error);
 
-    stopped()?;
-    let audio = ExportAudioSource::load(
-        &project,
-        &project_path,
-        audio_segments,
-        input_sounds,
-        &mut streaming_audio,
-    )?;
+    let first_frame = first_chunk.recv().ok();
     stopped()?;
     let mut path = path;
     path.set_extension("mp4");
@@ -632,7 +619,7 @@ fn stitch<F: FnMut(u32) -> bool>(
         .map_err(|error| failure(error.to_string()))?;
 
     let mut audio_output = match (audio, audio_encoder) {
-        (Some(source), Some(audio_encoder)) => {
+        (Some((source, project)), Some(audio_encoder)) => {
             let stream_time_base = output.stream_time_base(audio_encoder.stream_index());
             let stop = progress.stop.clone();
             let user = progress.user.clone();
@@ -641,7 +628,7 @@ fn stitch<F: FnMut(u32) -> bool>(
                 audio_encoder,
                 source,
                 ExportAudioTimeline {
-                    project: Arc::unwrap_or_clone(project),
+                    project,
                     fps: settings.video_info.frame_rate.0 as u32,
                     sampled,
                 },
@@ -658,7 +645,6 @@ fn stitch<F: FnMut(u32) -> bool>(
             // packets cost at most 40 KB per second of timeline.
             if !sampled {
                 for frame in 0..total_frames {
-                    stopped()?;
                     worker.request(frame, frame);
                 }
             }
@@ -678,7 +664,10 @@ fn stitch<F: FnMut(u32) -> bool>(
         first: None,
     };
     let mut written = 0u32;
-    for input in first_chunk {
+    for input in first_frame
+        .into_iter()
+        .chain(std::iter::from_fn(|| first_chunk.recv().ok()))
+    {
         stopped()?;
         if sample_timing
             .as_ref()
@@ -890,6 +879,22 @@ pub(crate) async fn export<F: FnMut(u32) -> bool + Send + 'static>(
     });
 
     let audio_segments = get_audio_segments(&base.segments).await;
+    let music = load_music_tracks_uncached(&base.project_config, &base.project_path);
+    let has_recording_audio = audio_segments
+        .first()
+        .filter(|_| !base.project_config.audio.mute)
+        .is_some();
+    let audio = (has_recording_audio || !music.is_empty() || input_sounds.is_some()).then(|| {
+        let source = match streaming_audio.take() {
+            Some(audio) => ExportAudioSource::Streaming(audio.with_music(music)),
+            None => ExportAudioSource::Renderer(
+                AudioRenderer::new(audio_segments)
+                    .with_music(music)
+                    .with_input_sounds(input_sounds),
+            ),
+        };
+        (source, base.project_config.clone())
+    });
 
     let shared = RenderShared {
         constants: base.render_constants.clone(),
@@ -993,10 +998,7 @@ pub(crate) async fn export<F: FnMut(u32) -> bool + Send + 'static>(
         total_frames,
         first_chunk,
         later_chunks,
-        project: shared.project,
-        project_path: base.project_path.clone(),
-        audio_segments,
-        input_sounds,
+        audio,
         streaming_audio,
         sample_timing: base.sample_timing.clone(),
     };

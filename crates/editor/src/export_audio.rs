@@ -460,17 +460,6 @@ impl ExportAudioRenderer {
         }
     }
 
-    pub fn prime_trimmed_audio(&mut self) -> Result<(), ExportAudioError> {
-        for track in self.sources.tracks.iter_mut().flatten() {
-            if track.prefetch_through.is_some() {
-                // Starting through the normal source window also honors an
-                // already decoded track without submitting speculative AAC.
-                track.prepare(0, 1, 0)?;
-            }
-        }
-        Ok(())
-    }
-
     pub fn take_unused_sources(
         &mut self,
         project: &ProjectConfiguration,
