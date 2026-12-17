@@ -1,7 +1,5 @@
 use crate::audio_data::ResamplerOutput;
-mod read_ahead;
 use ffmpeg::{ChannelLayout, Error, codec, format, frame::Audio, software::resampling};
-use read_ahead::ReadAhead;
 use std::{
     ffi::{CString, c_int, c_void},
     fmt,
@@ -12,6 +10,8 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
 };
+
+pub(crate) mod read_ahead;
 
 const MAX_CHUNK_FRAMES: usize = 48_000;
 
@@ -68,22 +68,13 @@ pub enum ChunkRead {
     Eof { next_sample: u64 },
 }
 
-struct FfmpegDecoder {
+pub struct AudioStream {
     input: StreamInput,
     decoder: codec::decoder::Audio,
     resampler: resampling::Context,
     decoded_frame: Audio,
     resampler_output: ResamplerOutput,
     stream_index: usize,
-}
-
-enum Decoder {
-    Inline(Box<FfmpegDecoder>),
-    Buffered(ReadAhead),
-}
-
-pub struct AudioStream {
-    decoder: Decoder,
     channels: u16,
     phase: Phase,
     failure: Option<Failure>,
@@ -92,7 +83,7 @@ pub struct AudioStream {
     pending_frame: bool,
     position: u64,
     flush_iterations: usize,
-    cancellation: Arc<StreamCancellation>,
+    cancellation: Arc<StreamInterrupt>,
 }
 
 enum StreamInput {
@@ -124,23 +115,21 @@ impl StreamInput {
 }
 
 struct StreamCancellation {
-    abandoned: AtomicBool,
     user: Arc<AtomicBool>,
     abort: Option<Arc<AtomicBool>>,
 }
 
-impl StreamCancellation {
-    fn new(user: Arc<AtomicBool>, abort: Option<Arc<AtomicBool>>) -> Self {
-        Self {
-            user,
-            abort,
-            abandoned: AtomicBool::new(false),
-        }
-    }
+struct StreamInterrupt {
+    flags: StreamCancellation,
+    abandoned: AtomicBool,
+}
+
+impl StreamInterrupt {
     fn is_cancelled(&self) -> bool {
         self.abandoned.load(Ordering::Relaxed)
-            || self.user.load(Ordering::Relaxed)
+            || self.flags.user.load(Ordering::Relaxed)
             || self
+                .flags
                 .abort
                 .as_ref()
                 .is_some_and(|abort| abort.load(Ordering::Relaxed))
@@ -149,7 +138,13 @@ impl StreamCancellation {
 
 impl AudioStream {
     pub fn open(path: &Path, cancellation: Arc<AtomicBool>) -> Result<Self, AudioStreamError> {
-        Self::open_controlled(path, StreamCancellation::new(cancellation, None))
+        Self::open_controlled(
+            path,
+            StreamCancellation {
+                user: cancellation,
+                abort: None,
+            },
+        )
     }
 
     pub fn open_with_abort(
@@ -157,7 +152,13 @@ impl AudioStream {
         user: Arc<AtomicBool>,
         abort: Arc<AtomicBool>,
     ) -> Result<Self, AudioStreamError> {
-        Self::open_controlled(path, StreamCancellation::new(user, Some(abort)))
+        Self::open_controlled(
+            path,
+            StreamCancellation {
+                user,
+                abort: Some(abort),
+            },
+        )
     }
 
     fn open_controlled(
@@ -174,7 +175,7 @@ impl AudioStream {
         paths: impl IntoIterator<Item = &'a Path>,
         user: Arc<AtomicBool>,
     ) -> Result<Self, AudioStreamError> {
-        Self::open_relocatable_controlled(source, paths, StreamCancellation::new(user, None))
+        Self::open_relocatable_controlled(source, paths, StreamCancellation { user, abort: None })
     }
 
     pub fn open_relocatable_with_abort<'a>(
@@ -183,7 +184,14 @@ impl AudioStream {
         user: Arc<AtomicBool>,
         abort: Arc<AtomicBool>,
     ) -> Result<Self, AudioStreamError> {
-        Self::open_relocatable_controlled(source, paths, StreamCancellation::new(user, Some(abort)))
+        Self::open_relocatable_controlled(
+            source,
+            paths,
+            StreamCancellation {
+                user,
+                abort: Some(abort),
+            },
+        )
     }
 
     fn open_relocatable_controlled<'a>(
@@ -205,9 +213,12 @@ impl AudioStream {
 
     fn open_from(
         cancellation: StreamCancellation,
-        open: impl FnOnce(&Arc<StreamCancellation>) -> Result<StreamInput, String>,
+        open: impl FnOnce(&Arc<StreamInterrupt>) -> Result<StreamInput, String>,
     ) -> Result<Self, AudioStreamError> {
-        let cancellation = Arc::new(cancellation);
+        let cancellation = Arc::new(StreamInterrupt {
+            flags: cancellation,
+            abandoned: AtomicBool::new(false),
+        });
         let at_open = |stage, detail: String| {
             if cancellation.is_cancelled() {
                 cancelled_error(0)
@@ -253,24 +264,13 @@ impl AudioStream {
         if cancellation.is_cancelled() {
             return Err(cancelled_error(0));
         }
-        let decoder = FfmpegDecoder {
+        Ok(Self {
             input,
             decoder,
             resampler,
             decoded_frame: Audio::empty(),
             resampler_output: ResamplerOutput::new(),
             stream_index,
-        };
-        Ok(Self::new(
-            Decoder::Inline(Box::new(decoder)),
-            channels,
-            cancellation,
-        ))
-    }
-
-    fn new(decoder: Decoder, channels: u16, cancellation: Arc<StreamCancellation>) -> Self {
-        Self {
-            decoder,
             channels,
             phase: Phase::NeedPacket,
             failure: None,
@@ -280,7 +280,7 @@ impl AudioStream {
             position: 0,
             flush_iterations: 0,
             cancellation,
-        }
+        })
     }
 
     pub fn channels(&self) -> u16 {
@@ -291,10 +291,8 @@ impl AudioStream {
     }
 
     fn pending_samples(&self) -> Result<&[f32], String> {
-        if self.pending_frame
-            && let Decoder::Inline(decoder) = &self.decoder
-        {
-            decoder.resampler_output.samples()
+        if self.pending_frame {
+            self.resampler_output.samples()
         } else {
             Ok(&self.pending)
         }
@@ -383,40 +381,12 @@ impl AudioStream {
     }
 
     pub fn validate_to_end(&mut self) -> Result<u64, AudioStreamError> {
-        if self.failure.is_none()
-            && !self.cancellation.is_cancelled()
-            && let Decoder::Buffered(reader) = &mut self.decoder
-            && reader.is_running()
-        {
-            match reader.join(self.position) {
-                Ok((source, _)) => *self = source,
-                Err(error) => {
-                    self.pending.clear();
-                    self.position = error.next_sample;
-                    self.failure = Some(Failure {
-                        stage: error.stage,
-                        detail: error.detail,
-                    });
-                }
-            }
-        }
         let max_samples = MAX_CHUNK_FRAMES * usize::from(self.channels);
         while self.read_chunk_samples(max_samples, |_| {})? != 0 {}
         Ok(self.position)
     }
 
     fn produce_pcm(&mut self) -> Result<(), Failure> {
-        let direct = match &mut self.decoder {
-            Decoder::Inline(direct) => direct,
-            Decoder::Buffered(reader) => {
-                self.pending = Vec::new();
-                match reader.next(self.position)? {
-                    Some(samples) => self.pending = samples,
-                    None => self.phase = Phase::Complete,
-                }
-                return Ok(());
-            }
-        };
         loop {
             if self.cancellation.is_cancelled() {
                 return Err(Failure {
@@ -427,19 +397,19 @@ impl AudioStream {
             match self.phase {
                 Phase::NeedPacket => {
                     let mut packet = ffmpeg::Packet::empty();
-                    match direct.input.read_packet(&mut packet) {
+                    match self.input.read_packet(&mut packet) {
                         Ok(()) => {
-                            if packet.stream() != direct.stream_index {
+                            if packet.stream() != self.stream_index {
                                 continue;
                             }
-                            direct.decoder.send_packet(&packet).map_err(|e| Failure {
+                            self.decoder.send_packet(&packet).map_err(|e| Failure {
                                 stage: "send-packet",
                                 detail: e.to_string(),
                             })?;
                             self.phase = Phase::Receiving;
                         }
                         Err(Error::Eof) => {
-                            direct.decoder.send_eof().map_err(|e| Failure {
+                            self.decoder.send_eof().map_err(|e| Failure {
                                 stage: "send-eof",
                                 detail: e.to_string(),
                             })?;
@@ -452,7 +422,7 @@ impl AudioStream {
                                     detail: "Audio decoding cancelled".into(),
                                 });
                             }
-                            if let Some(error) = direct.input.io_error() {
+                            if let Some(error) = self.input.io_error() {
                                 return Err(Failure {
                                     stage: "input-read",
                                     detail: error.to_string(),
@@ -463,22 +433,18 @@ impl AudioStream {
                     }
                 }
                 Phase::Receiving | Phase::Draining => {
-                    match direct.decoder.receive_frame(&mut direct.decoded_frame) {
+                    match self.decoder.receive_frame(&mut self.decoded_frame) {
                         Ok(()) => {
-                            direct
-                                .resampler_output
-                                .run(&mut direct.resampler, &direct.decoded_frame)
+                            self.resampler_output
+                                .run(&mut self.resampler, &self.decoded_frame)
                                 .map_err(|e| Failure {
                                     stage: "resample",
                                     detail: e,
                                 })?;
-                            direct
-                                .resampler_output
-                                .samples()
-                                .map_err(|detail| Failure {
-                                    stage: "resample",
-                                    detail,
-                                })?;
+                            self.resampler_output.samples().map_err(|detail| Failure {
+                                stage: "resample",
+                                detail,
+                            })?;
                             self.pending_frame = true;
                             return Ok(());
                         }
@@ -496,7 +462,7 @@ impl AudioStream {
                         self.phase = Phase::Complete;
                         return Ok(());
                     }
-                    let Some(delay) = direct.resampler.delay() else {
+                    let Some(delay) = self.resampler.delay() else {
                         self.phase = Phase::Complete;
                         return Ok(());
                     };
@@ -505,19 +471,16 @@ impl AudioStream {
                         .max(1)
                         .saturating_add(16)
                         .min(i64::from(i32::MAX)) as usize;
-                    let frame = direct.resampler_output.prepare(&direct.resampler, capacity);
-                    let remaining = direct.resampler.flush(frame).map_err(|error| Failure {
+                    let frame = self.resampler_output.prepare(&self.resampler, capacity);
+                    let remaining = self.resampler.flush(frame).map_err(|error| Failure {
                         stage: "flush",
                         detail: format!("Flush Resampler / {error}"),
                     })?;
                     let output_samples = frame.samples();
-                    direct
-                        .resampler_output
-                        .samples()
-                        .map_err(|detail| Failure {
-                            stage: "flush",
-                            detail,
-                        })?;
+                    self.resampler_output.samples().map_err(|detail| Failure {
+                        stage: "flush",
+                        detail,
+                    })?;
                     self.pending_frame = true;
                     self.flush_iterations += 1;
                     if remaining.is_none() || output_samples == 0 {
@@ -542,13 +505,13 @@ fn cancelled_error(next_sample: u64) -> AudioStreamError {
 }
 
 extern "C" fn interrupt_callback(opaque: *mut c_void) -> c_int {
-    let cancellation = unsafe { &*opaque.cast::<StreamCancellation>() };
+    let cancellation = unsafe { &*opaque.cast::<StreamInterrupt>() };
     c_int::from(cancellation.is_cancelled())
 }
 
 fn open_input(
     path: &Path,
-    cancellation: &Arc<StreamCancellation>,
+    cancellation: &Arc<StreamInterrupt>,
 ) -> Result<format::context::Input, String> {
     let path = path
         .to_str()
@@ -764,7 +727,7 @@ mod tests {
             assert_eq!(actual.position(), reference.position());
             assert_eq!(actual.validate_to_end().unwrap_err(), expected);
             assert_eq!(actual.read_chunk(1).unwrap_err(), expected);
-            let mut buffered = open();
+            let mut buffered = crate::AudioStream::from(open());
             buffered.start_read_ahead(Some(24_000));
             assert_eq!(buffered.validate_to_end().unwrap_err(), expected);
             assert_eq!(buffered.position(), reference.position());
@@ -776,7 +739,7 @@ mod tests {
     #[test]
     fn read_ahead_does_not_report_the_trim_boundary_as_eof() {
         let file = pcm_wav(48_000, 2, 144_007);
-        let mut stream = AudioStream::open(file.path(), Arc::default()).unwrap();
+        let mut stream = crate::AudioStream::open(file.path(), Arc::default()).unwrap();
         stream.start_read_ahead(Some(76_000));
         for _ in 0..2 {
             let ChunkRead::Chunk(chunk) = stream.read_chunk(48_000).unwrap() else {
@@ -795,9 +758,10 @@ mod tests {
         let file = pcm_wav(48_000, 1, 480_007);
         let user = Arc::new(AtomicBool::new(false));
         let abort = Arc::new(AtomicBool::new(false));
-        let mut stream =
+        let stream =
             AudioStream::open_with_abort(file.path(), user.clone(), abort.clone()).unwrap();
         let cancellation = stream.cancellation.clone();
+        let mut stream = crate::AudioStream::from(stream);
         stream.start_read_ahead(Some(1));
         assert!(matches!(stream.read_chunk(1).unwrap(), ChunkRead::Chunk(_)));
         drop(stream);
@@ -810,17 +774,22 @@ mod tests {
     #[test]
     fn cancellation_is_sticky_without_publishing_pending_samples() {
         let file = pcm_wav(48_000, 2, 10_001);
-        let cancellation = Arc::new(AtomicBool::new(false));
-        let mut stream = AudioStream::open(file.path(), cancellation.clone()).unwrap();
-        assert!(matches!(stream.read_chunk(7).unwrap(), ChunkRead::Chunk(_)));
-        cancellation.store(true, Ordering::Relaxed);
-        let error = stream.read_chunk(48_000).unwrap_err();
-        assert!(error.is_cancelled());
-        assert_eq!(error.next_sample, 7);
-        assert_eq!(stream.position(), 7);
-        cancellation.store(false, Ordering::Relaxed);
-        assert_eq!(stream.read_chunk(1).unwrap_err(), error);
-        assert_eq!(stream.validate_to_end().unwrap_err(), error);
+        for buffered in [false, true] {
+            let cancellation = Arc::new(AtomicBool::new(false));
+            let mut stream = crate::AudioStream::open(file.path(), cancellation.clone()).unwrap();
+            if buffered {
+                stream.start_read_ahead(None);
+            }
+            assert!(matches!(stream.read_chunk(7).unwrap(), ChunkRead::Chunk(_)));
+            cancellation.store(true, Ordering::Relaxed);
+            let error = stream.read_chunk(48_000).unwrap_err();
+            assert!(error.is_cancelled());
+            assert_eq!(error.next_sample, 7);
+            assert_eq!(stream.position(), 7);
+            cancellation.store(false, Ordering::Relaxed);
+            assert_eq!(stream.read_chunk(1).unwrap_err(), error);
+            assert_eq!(stream.validate_to_end().unwrap_err(), error);
+        }
     }
 
     #[test]
@@ -850,10 +819,7 @@ mod tests {
         for _ in 0..32 {
             let stream = AudioStream::open(file.path(), cancellation.clone()).unwrap();
             assert_eq!(Arc::strong_count(&cancellation), 2);
-            let Decoder::Inline(direct) = &stream.decoder else {
-                unreachable!()
-            };
-            let callback = unsafe { (*direct.input.input().as_ptr()).interrupt_callback };
+            let callback = unsafe { (*stream.input.input().as_ptr()).interrupt_callback };
             assert_eq!(
                 callback.opaque,
                 Arc::as_ptr(&stream.cancellation).cast_mut().cast()
@@ -888,10 +854,7 @@ mod tests {
             let mut stream =
                 AudioStream::open_with_abort(file.path(), user.clone(), abort.clone()).unwrap();
             assert!(matches!(stream.read_chunk(7).unwrap(), ChunkRead::Chunk(_)));
-            let Decoder::Inline(direct) = &stream.decoder else {
-                unreachable!()
-            };
-            let callback = unsafe { (*direct.input.input().as_ptr()).interrupt_callback };
+            let callback = unsafe { (*stream.input.input().as_ptr()).interrupt_callback };
             assert_eq!(unsafe { callback.callback.unwrap()(callback.opaque) }, 0);
             let worker_abort = abort.clone();
             std::thread::spawn(move || worker_abort.store(true, Ordering::Relaxed))
@@ -1044,10 +1007,7 @@ mod tests {
             source.relocate(retained.clone()).unwrap();
             let flag = if use_abort { &abort } else { &user };
             flag.store(true, Ordering::Relaxed);
-            let Decoder::Inline(direct) = &stream.decoder else {
-                unreachable!()
-            };
-            let callback = unsafe { (*direct.input.input().as_ptr()).interrupt_callback };
+            let callback = unsafe { (*stream.input.input().as_ptr()).interrupt_callback };
             assert_eq!(unsafe { callback.callback.unwrap()(callback.opaque) }, 1);
             let error = stream.read_chunk(48_000).unwrap_err();
             assert!(error.is_cancelled());
