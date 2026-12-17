@@ -45,6 +45,75 @@
 		"archive_sha256": "9cb33cd137fd3c5f68432a26b1c1abdeabef227a55ac3ae4239bc6bf0b42f34c",
 		"artifact_id": 17125215697
 	},
+	"cut-a": {
+		"run": 50065852266,
+		"job": 154355885867,
+		"build_job": 154348251879,
+		"source": "9ab35e45a80a902822acbf8e1404ea2ece0f438b",
+		"workspace": "root",
+		"lane": "cut-a",
+		"os": "2025",
+		"height": 360,
+		"fps": 15,
+		"offset": 0,
+		"cases": {
+			"trim-mp4": 2
+		},
+		"display": ["Microsoft Hyper-V Video 10.0.26100.1150"],
+		"binary_sha256": {
+			"before": "18ad7db3c3d68691d25a422d6021d4eaa4aa530d27615e77b90d0530a5deb170",
+			"original": "9349c7d02861b65805a0e082b3fcf133fabfcdc10feede093b005903c8bdee3f",
+			"after": "1406f8e34465fe6b126a757066f528ba5172c85a0147fda11882232e422fc1d6"
+		},
+		"archive_sha256": "07fe4290c2614473d4226abfb751412f6e5afa0e4b04adbf8fa236bd503d1a3c",
+		"artifact_id": 17126431191
+	},
+	"cut-b": {
+		"run": 50065852266,
+		"job": 154355886096,
+		"build_job": 154348251879,
+		"source": "9ab35e45a80a902822acbf8e1404ea2ece0f438b",
+		"workspace": "root",
+		"lane": "cut-b",
+		"os": "2025",
+		"height": 360,
+		"fps": 15,
+		"offset": 2,
+		"cases": {
+			"trim-mp4": 2
+		},
+		"display": ["Microsoft Hyper-V Video 10.0.26100.1150"],
+		"binary_sha256": {
+			"before": "18ad7db3c3d68691d25a422d6021d4eaa4aa530d27615e77b90d0530a5deb170",
+			"original": "9349c7d02861b65805a0e082b3fcf133fabfcdc10feede093b005903c8bdee3f",
+			"after": "1406f8e34465fe6b126a757066f528ba5172c85a0147fda11882232e422fc1d6"
+		},
+		"archive_sha256": "77ada77e77a0f5ef7c24c941cbc3273d26cf39867450e3d460b6c7a17be8dc54",
+		"artifact_id": 17126615871
+	},
+	"cut-c": {
+		"run": 50065852266,
+		"job": 154355886069,
+		"build_job": 154348251879,
+		"source": "9ab35e45a80a902822acbf8e1404ea2ece0f438b",
+		"workspace": "root",
+		"lane": "cut-c",
+		"os": "2025",
+		"height": 360,
+		"fps": 15,
+		"offset": 4,
+		"cases": {
+			"trim-mp4": 2
+		},
+		"display": ["Microsoft Hyper-V Video 10.0.26100.1150"],
+		"binary_sha256": {
+			"before": "18ad7db3c3d68691d25a422d6021d4eaa4aa530d27615e77b90d0530a5deb170",
+			"original": "9349c7d02861b65805a0e082b3fcf133fabfcdc10feede093b005903c8bdee3f",
+			"after": "1406f8e34465fe6b126a757066f528ba5172c85a0147fda11882232e422fc1d6"
+		},
+		"archive_sha256": "f9871c5c794e2bab7b796ace5e89b68fd3a83ca7e8c880bc7f156b883b6edff1",
+		"artifact_id": 17125424098
+	},
 	"light-2022": {
 		"run": 50065852266,
 		"job": 154355885889,
@@ -90,6 +159,29 @@
 		},
 		"archive_sha256": "1afe61d9ccd07ed816f7da6195a40ee89c301593c7dbc269d6f09d8444ef7c35",
 		"artifact_id": 17123723533
+	},
+	"hd": {
+		"run": 50065852266,
+		"job": 154355885881,
+		"build_job": 154348251879,
+		"source": "9ab35e45a80a902822acbf8e1404ea2ece0f438b",
+		"workspace": "root",
+		"lane": "hd",
+		"os": "2025",
+		"height": 720,
+		"fps": 30,
+		"offset": 0,
+		"cases": {
+			"small-mp4": 6
+		},
+		"display": ["Microsoft Hyper-V Video 10.0.26100.1150"],
+		"binary_sha256": {
+			"before": "18ad7db3c3d68691d25a422d6021d4eaa4aa530d27615e77b90d0530a5deb170",
+			"original": "9349c7d02861b65805a0e082b3fcf133fabfcdc10feede093b005903c8bdee3f",
+			"after": "1406f8e34465fe6b126a757066f528ba5172c85a0147fda11882232e422fc1d6"
+		},
+		"archive_sha256": "468c0961d52d1d1e1807c4d53777c00a5ace8032d6835321a08ad6fa5c4e2c79",
+		"artifact_id": 17125072259
 	},
 	"controls": {
 		"run": 50065852266,
