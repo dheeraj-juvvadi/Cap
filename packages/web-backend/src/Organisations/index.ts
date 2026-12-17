@@ -118,8 +118,8 @@ export class Organisations extends Effect.Service<Organisations>()(
 								continuationToken,
 							});
 							const objects =
-								listedObjects.Contents?.flatMap((object) =>
-									object.Key ? [{ Key: object.Key }] : [],
+								listedObjects.Contents?.filter(
+									(object): object is { Key: string } => Boolean(object.Key),
 								) ?? [];
 
 							for (

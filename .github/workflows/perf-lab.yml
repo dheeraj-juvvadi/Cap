@@ -1,0 +1,88 @@
+name: Measure Windows audio and MP4 exports with timeline music
+on:
+  push:
+    branches: [perf-lab/music-win-dec17]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: '${{ matrix.os }} · audio and MP4 exports'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    env:
+      OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
+      BENCH_PLAN: 'speech-wav:6 cut-wav:4 official-wav:5 plain-wav:2 cut-mp3:2 trim-mp4:2'
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      RUST_TARGET_TRIPLE: ${{ matrix.target }}
+      CARGO_TERM_COLOR: never
+      BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 64
+      - uses: ./.github/actions/install-desktop-deps
+        if: runner.os == 'Linux'
+      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ matrix.target }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-opt2' || 'cap-resident-optimized-dec15' }}
+          save-cache: 'true'
+          cache-on-failure: 'true'
+      - name: Install native media libraries
+        run: |
+          node scripts/setup.js
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
+          fi
+          rustc -vV
+          git rev-parse HEAD
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - name: Install a decoder for independent output comparisons
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+      - name: Compare complete exports in alternating order
+        run: bash scripts/perf-lab/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: music-exports-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
+          retention-days: 30

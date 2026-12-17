@@ -5,26 +5,18 @@ import {
 	infraSoftwareSchema,
 } from "@/components/pages/infra/content";
 import { InfraPage } from "@/components/pages/infra/InfraPage";
+import { buildMarketingMetadata } from "@/lib/og/url";
 import { createBreadcrumbSchema, createFAQSchema } from "@/utils/web-schema";
 
-const social = {
-	title: infraSeo.title,
-	description: infraSeo.ogDescription,
-	images: [
-		{ url: "/infra/og.png", width: 1200, height: 630, alt: infraSeo.title },
-	],
-};
-
 export const metadata: Metadata = {
-	title: infraSeo.title,
-	description: infraSeo.description,
-	openGraph: {
-		...social,
-		type: "website",
-		url: infraSeo.path,
-		siteName: "Cap",
-	},
-	twitter: { ...social, card: "summary_large_image" },
+	...buildMarketingMetadata({
+		title: infraSeo.title,
+		description: infraSeo.description,
+		path: infraSeo.path,
+		ogTitle: "Cap Infra",
+		ogDescription: infraSeo.ogDescription,
+		ogTag: "Infra",
+	}),
 	alternates: {
 		canonical: infraSeo.path,
 		types: { "text/markdown": "/infra.md" },

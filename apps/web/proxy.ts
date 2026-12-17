@@ -2,12 +2,9 @@ import { statSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { db } from "@cap/database";
 import {
-	AD_CLICK_COOKIE,
-	adClickFromSearchParams,
 	DUB_CLICK_ID_COOKIE,
 	dubCookieDomain,
 	parseDubClickId,
-	serializeAdClick,
 } from "@cap/database/referrals";
 import { organizations } from "@cap/database/schema";
 import { buildEnv, serverEnv } from "@cap/env";
@@ -85,7 +82,6 @@ const REFERRAL_CLICK_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
 // Partner links (go.cap.so) redirect here with ?dub_id=<click>. The Dub script
 // stores it too, but ad blockers and no-JS visits skip the script, and without
 // the cookie the sign-up and purchase are never credited to the partner.
-// Google Ads click ids (?gclid=, ?gbraid=, ?wbraid=) are kept the same way.
 const rememberReferralClick = (
 	request: NextRequest,
 	response: NextResponse,
@@ -95,27 +91,15 @@ const rememberReferralClick = (
 	}
 	const url = request.nextUrl;
 	const clickId = parseDubClickId(url.searchParams.get(DUB_CLICK_ID_COOKIE));
-	if (clickId) {
-		response.cookies.set(DUB_CLICK_ID_COOKIE, clickId, {
-			domain: dubCookieDomain(url.hostname),
-			path: "/",
-			sameSite: "lax",
-			secure: url.protocol === "https:",
-			maxAge: REFERRAL_CLICK_MAX_AGE_SECONDS,
-		});
-	}
+	if (!clickId) return response;
 
-	const adClick = adClickFromSearchParams(url.searchParams, Date.now());
-	if (adClick) {
-		response.cookies.set(AD_CLICK_COOKIE, serializeAdClick(adClick), {
-			domain: dubCookieDomain(url.hostname),
-			path: "/",
-			httpOnly: true,
-			sameSite: "lax",
-			secure: url.protocol === "https:",
-			maxAge: REFERRAL_CLICK_MAX_AGE_SECONDS,
-		});
-	}
+	response.cookies.set(DUB_CLICK_ID_COOKIE, clickId, {
+		domain: dubCookieDomain(url.hostname),
+		path: "/",
+		sameSite: "lax",
+		secure: url.protocol === "https:",
+		maxAge: REFERRAL_CLICK_MAX_AGE_SECONDS,
+	});
 	return response;
 };
 
