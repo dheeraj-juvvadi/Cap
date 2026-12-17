@@ -446,10 +446,7 @@ impl Mp4ExportSettings {
         let sample_timing = base.sample_timing.clone();
         let output_path = base.output_path.clone();
         let input_sounds = InputSounds::for_segments(&base.project_config, &base.segments);
-        let mut streaming_audio = base
-            .streaming_audio
-            .take()
-            .map(|audio| audio.with_input_sounds(input_sounds.clone()));
+        let mut streaming_audio = base.take_mp4_audio(input_sounds.clone());
         let audio_control = base.audio_cancellation.take();
         let audio_cancellation = audio_control.as_ref().map(|control| control.stop.clone());
         let user_cancellation = audio_control.as_ref().map(|control| control.user.clone());
@@ -1307,6 +1304,15 @@ fn join_audio_thread(
 }
 
 impl ExporterBase {
+    fn take_mp4_audio(
+        &mut self,
+        input_sounds: Option<Arc<InputSounds>>,
+    ) -> Option<ExportAudioRenderer> {
+        let mut audio = self.streaming_audio.take()?.with_input_sounds(input_sounds);
+        audio.plan_trimmed_audio_read_ahead(&self.project_config, &self.recordings);
+        Some(audio)
+    }
+
     fn stage_mp4_output(&mut self) -> Result<(), String> {
         if self.reserved_encoder_path.is_none() {
             self.output_path.set_extension("mp4");
