@@ -12,6 +12,8 @@ The columns show medians per build. The percentages are medians of the within-tr
 
 The six native-input 360p15 comparisons cover all six orders across three hosts. Paired changes versus main were **-0.67% render, -1.38% total, -42.43% peak memory** and -0.88% process CPU. The render finished sooner in 4/6 comparisons and the full export finished sooner in 5/6.
 
+[Additional comparisons on faster Windows hosts](sensitivity) show a remaining render-time penalty on short cuts with a long mic. On three Intel VMs the smaller 15 s render took 12.6–14.6% longer, even as the end-to-end export finished 17.1–20.8% sooner. These are separate runs with the same main and PR revisions and a different third binary. They are outside the counts below.
+
 | Windows MP4 | n | Render, s | Paired change | Total, s | Paired change | Peak MiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [15 s, native input, host A, 360p15](runs/cut-a/raw.jsonl) | 2 | 187.697 / 187.017 / 186.296 | -0.74% | 189.407 / 187.138 / 186.416 | -1.57% | 744.9 / 427.4 / 428.1 |
