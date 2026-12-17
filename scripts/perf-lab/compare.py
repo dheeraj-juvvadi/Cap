@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import statistics
 import subprocess
@@ -31,6 +32,7 @@ metadata={"voice_sha256":voice_hash,"os":platform.platform(),"cpu":platform.proc
 print(metadata,flush=True)
 (a.work/"metadata.json").write_text(json.dumps(metadata))
 env = os.environ.copy()
+env["CAP_RENDER_LOOP_STATS"] = "1"
 native = a.repo / "target/native-deps"
 env["DYLD_LIBRARY_PATH"] = f"{native}/lib:{native}/onnxruntime/lib"
 env["LD_LIBRARY_PATH"] = f"{native}/lib:{a.repo}/target/debug:" + env.get("LD_LIBRARY_PATH","")
@@ -45,18 +47,27 @@ def fixture(kind, project):
         shutil.copytree(a.reference, project, ignore=shutil.ignore_patterns(".DS_Store", ".recovery.lock"))
         config = json.loads((project / "project-config.json").read_text())
         length = 30.818333
-    elif kind == "trim":
+    elif kind in ("trim", "small", "late", "single"):
         project.mkdir()
         shutil.copy2(a.reference / "content/segments/segment-0/display.mp4", project / "display.mp4")
+        if kind != "trim":
+            small_video = a.work / "display-360p.mp4"
+            if not small_video.exists():
+                subprocess.run(["ffmpeg","-v","error","-nostdin","-i",str(project / "display.mp4"),"-vf","fps=30,scale=-2:360","-an","-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p",str(small_video)],check=True)
+            shutil.copy2(small_video, project / "display.mp4")
         shutil.copy2(a.voice, project / "voice.mp3")
         config = json.loads((a.reference / "project-config.json").read_text())
         meta = dict(pretty_name="Speech excerpt", platform="MacOS", segments=[
-            dict(display=dict(path="display.mp4", fps=59), mic=dict(path="voice.mp3"))])
+            dict(display=dict(path="display.mp4", fps=(59 if kind=="trim" else 30)), mic=dict(path="voice.mp3"))])
         (project / "recording-meta.json").write_text(json.dumps(meta))
         length = 15
+        if kind == "single":
+            length = 8
+        if kind == "late":
+            length = 7
         config["clips"] = []
         config["camera"]["hide"] = True
-        config["timeline"] = dict(segments=[dict(recordingSegment=0, timescale=1, start=0, end=length)], zoomSegments=[])
+        config["timeline"] = dict(segments=[dict(recordingSegment=0, timescale=1, start=(8 if kind=="late" else 0), end=(15 if kind=="late" else length))], zoomSegments=[])
     else:
         if kind not in ("speech", "cut", "plain", "dual"):
             raise ValueError(kind)
@@ -130,6 +141,17 @@ def trial(mode, kind, side, project, pair):
         row["prepare_ms"] = payload["build_us"]/1000
     if payload.get("first_progress_us"):
         row["first_progress_ms"] = payload["first_progress_us"]/1000
+    if mode in ("mp4","turbo"):
+        assert payload["reports"] == payload["frames"], payload
+        row.update(frames=payload["frames"],render_ms=(payload["elapsed_us"]-payload["start_us"])/1000,
+                   startup_ms=(payload["first_progress_us"]-payload["start_us"])/1000,
+                   frame_span_ms=(payload["last_progress_us"]-payload["first_progress_us"])/1000,
+                   finish_ms=(payload["elapsed_us"]-payload["last_progress_us"])/1000,
+                   render_cpu_ms=payload["render_cpu_ms"])
+        events = log.read_text(encoding="utf-8",errors="replace").splitlines()
+        for event in events:
+            if "NV12 export loop stats" in event:
+                row.update({"loop_"+k:int(v) for k,v in re.findall(r"(\w+_ms)=(\d+)",event)})
     if mode=="wav":
         with wave.open(str(path),"rb") as f:
             row["frames"]=f.getnframes()

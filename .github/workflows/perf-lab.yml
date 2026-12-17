@@ -1,15 +1,31 @@
-name: Exercise the published Windows build and reproduction steps from scratch
+name: Measure MP4 rendering with music on Windows pilot
 on:
   push:
     branches: [perf-lab/music-win-dec17]
 permissions:
   contents: read
 jobs:
-  reproduce:
-    name: Windows 2025 · clean Git Bash build and matched exports
+  compile:
+    name: '${{ matrix.os }} · build release binaries'
     if: github.repository == 'dheeraj-juvvadi/Cap'
-    runs-on: windows-2025
-    timeout-minutes: 60
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    env:
+      PROFILE: release
+      CANDIDATE_SHA: df82c28e3958a764c49dc7a1d4028ecc2f42b4f2
+      OLD_SHA: ef71400a386b8712f155be3e15f08cd19bf136a9
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      RUST_TARGET_TRIPLE: ${{ matrix.target }}
+      CARGO_TERM_COLOR: never
+      BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
     defaults:
       run:
         shell: bash
@@ -17,25 +33,121 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          sparse-checkout: |
-            scripts/perf-lab
-      - name: Show the OS and compiler version
+          fetch-depth: 96
+      - uses: ./.github/actions/install-desktop-deps
+        if: runner.os == 'Linux'
+      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ matrix.target }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-release' || 'cap-resident-optimized-dec15' }}
+          save-cache: 'true'
+          cache-on-failure: 'true'
+      - name: Install native media libraries
         run: |
-          node --version
-          python --version
-          rustup --version
-          sha256sum scripts/perf-lab/reproduce-windows.sh
-      - name: Build all three revisions from scratch and run the published script
+          node scripts/setup.js
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
+          fi
+          rustc -vV
+          git rev-parse HEAD
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          set -euo pipefail
-          export TMPDIR="$(cygpath -u "$RUNNER_TEMP")/clean"
-          mkdir -p "$TMPDIR"
-          bash scripts/perf-lab/reproduce-windows.sh official-wav:12 overlap-wav:12 dual-wav:6 cut-wav:6 official-mp3:6 control-wav:6
-          mkdir verified
-          cp "$TMPDIR"/*/results/local/*.json* verified/
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Build main, the reviewed PR and the new revision
+        run: bash scripts/perf-lab/run.sh build
       - uses: actions/upload-artifact@v4
         with:
-          name: verified-clean-reproduction
-          path: verified/*.json*
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  measure:
+    needs: compile
+    name: '${{ matrix.lane }} · matched release exports'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            lane: short
+            cases: 'single-mp4:6'
+            offset: 0
+            fps: 15
+          - os: windows-2025
+            lane: full
+            cases: 'official-mp4:6'
+            offset: 0
+            fps: 15
+          - os: windows-2025
+            lane: cut
+            cases: 'trim-mp4:2'
+            offset: 0
+            fps: 15
+          - os: windows-2025
+            lane: light
+            cases: 'small-mp4:6'
+            offset: 0
+            fps: 15
+    env:
+      PROFILE: release
+      CANDIDATE_SHA: df82c28e3958a764c49dc7a1d4028ecc2f42b4f2
+      OLD_SHA: ef71400a386b8712f155be3e15f08cd19bf136a9
+      BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
+      LANE: ${{ matrix.lane }}
+      ORDER_OFFSET: ${{ matrix.offset }}
+      BENCH_PLAN: ${{ matrix.cases }}
+      BENCH_HEIGHT: '360'
+      BENCH_FPS: ${{ matrix.fps }}
+      RUST_TARGET_TRIPLE: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench
+      - name: Install native media libraries
+        run: node scripts/setup.js
+      - name: Identify the display adapter and media libraries
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Rotate all three builds and compare decoded video, audio and timestamps
+        run: |
+          ffmpeg -version | sed -n '1p'
+          sha256sum "$RUNNER_TEMP"/bench/*.exe
+          bash scripts/perf-lab/run.sh measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.lane }}
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
           retention-days: 30
           if-no-files-found: error

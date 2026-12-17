@@ -97,24 +97,33 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     anyhow::ensure!(!output.exists());
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_ansi(false)
+        .with_env_filter("cap_export::mp4=info,cap_rendering=info")
+        .init();
     let config = ProjectConfiguration::load(&project)?;
     let cancel = Arc::new(AtomicBool::new(false));
     let first = Arc::new(AtomicU64::new(0));
     let flag = first.clone();
+    let last = Arc::new(AtomicU64::new(0));
+    let end = last.clone();
+    let reports = Arc::new(AtomicU64::new(0));
+    let count = reports.clone();
     let initial_cpu = usage().0;
     let start = Instant::now();
     let progress = move || {
-        let _ = flag.compare_exchange(
-            0,
-            start.elapsed().as_micros() as u64,
-            Ordering::Relaxed,
-            Ordering::Relaxed,
-        );
+        let time = start.elapsed().as_micros() as u64;
+        end.store(time, Ordering::Relaxed);
+        count.fetch_add(1, Ordering::Relaxed);
+        let _ = flag.compare_exchange(0, time, Ordering::Relaxed, Ordering::Relaxed);
         true
     };
     let mut streaming = None;
     let mut build_us = None;
     let mut frames = None;
+    let mut render_start_us = None;
+    let mut render_cpu = None;
     if let Some(format) = AudioExportFormat::from_extension(&mode) {
         export_audio(
             project,
@@ -148,6 +157,8 @@ async fn main() -> anyhow::Result<()> {
         build_us = Some(start.elapsed().as_micros());
         frames = Some(base.total_frames(settings.fps));
         streaming = Some(base.uses_streaming_audio());
+        render_cpu = Some(usage().0);
+        render_start_us = Some(start.elapsed().as_micros());
         match mode.as_str() {
             "turbo" => {
                 settings
@@ -174,6 +185,9 @@ async fn main() -> anyhow::Result<()> {
         serde_json::json!({
             "mode": mode, "build_us": build_us, "frames": frames,
             "streaming": streaming, "first_progress_us": first.load(Ordering::Relaxed),
+            "start_us":render_start_us, "last_progress_us":last.load(Ordering::Relaxed),
+            "reports":reports.load(Ordering::Relaxed),
+            "render_cpu_ms":render_cpu.map(|cpu| cpu_ms-cpu),
             "elapsed_us": elapsed, "cpu_ms":cpu_ms-initial_cpu, "peak_mib":peak_mib,
         })
     );

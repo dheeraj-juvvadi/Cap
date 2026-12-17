@@ -486,13 +486,7 @@ impl Mp4ExportSettings {
         video_info.time_base = ffmpeg::Rational::new(1, fps as i32);
 
         let audio_segments = get_audio_segments(&base.segments).await;
-        let music = load_music_tracks_uncached(&base.project_config, &base.project_path);
-
-        let has_recording_audio = audio_segments
-            .first()
-            .filter(|_| !base.project_config.audio.mute)
-            .is_some();
-        let has_audio = has_recording_audio || !music.is_empty() || input_sounds.is_some();
+        let project_path = base.project_path.clone();
 
         let record_first_queued_ms = mode.record_first_queued_ms_since_pipeline;
         let software_encoder = mode.software_encoder;
@@ -510,11 +504,17 @@ impl Mp4ExportSettings {
             let _temporary_output_guard = encoder_temporary_output;
             trace!("Creating MP4File encoder (NV12 path)");
 
-            // The encoder's input mode has to match what the renderer actually
-            // produces, so the first frame decides: IOSurface frames open
-            // VideoToolbox for zero-copy hardware input (falling back to
-            // software frames if that fails), CPU frames keep today's path.
+            let music = load_music_tracks_uncached(&project_for_audio, &project_path);
+            let has_audio = (!audio_segments.is_empty() && !project_for_audio.audio.mute)
+                || !music.is_empty()
+                || input_sounds.is_some();
+
+            // Only VideoToolbox needs the first frame to decide between
+            // IOSurface and CPU input. Other encoders can open during render setup.
+            #[cfg(target_os = "macos")]
             let first_frame = frame_rx.recv().ok();
+            #[cfg(not(target_os = "macos"))]
+            let first_frame = None;
             if encoder_cancellation.as_ref().is_some_and(|cancel| cancel.load(Ordering::Relaxed)) || encoder_user_cancellation.as_ref().is_some_and(|cancel| cancel.load(Ordering::Relaxed)) {
                 return Err(Mp4PipelineError::Interrupted);
             }
@@ -1309,7 +1309,7 @@ impl ExporterBase {
         input_sounds: Option<Arc<InputSounds>>,
     ) -> Option<ExportAudioRenderer> {
         let mut audio = self.streaming_audio.take()?.with_input_sounds(input_sounds);
-        audio.plan_trimmed_audio_read_ahead(&self.project_config, &self.recordings);
+        audio.start_trimmed_audio_read_ahead(&self.project_config, &self.recordings);
         Some(audio)
     }
 
