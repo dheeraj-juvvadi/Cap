@@ -395,7 +395,7 @@ impl ExportAudioRenderer {
 
     /// For forward cuts, the final recording block can be decoded before the
     /// last video frame arrives. Drain the unused tail while video is running.
-    pub fn start_trimmed_audio_read_ahead(
+    pub fn plan_trimmed_audio_read_ahead(
         &mut self,
         project: &ProjectConfiguration,
         recordings: &cap_rendering::ProjectRecordingsMeta,
@@ -454,7 +454,7 @@ impl ExportAudioRenderer {
                     .saturating_add(padding);
                 // Container duration is a scheduling hint only, never an EOF.
                 if audio.is_some_and(|audio| audio.duration * rate > end as f64) {
-                    track.source.start_read_ahead(Some(end as u64));
+                    track.prefetch_through = Some(end as u64);
                 }
             }
         }
@@ -694,6 +694,7 @@ struct ExportAudioTrack {
     voice_profile: Option<VoiceProfile>,
     isolation: cap_project::VoiceIsolation,
     tone: Option<VoiceTone>,
+    prefetch_through: Option<u64>,
 }
 
 impl ExportAudioTrack {
@@ -726,6 +727,7 @@ impl ExportAudioTrack {
             voice_profile: None,
             isolation: cap_project::VoiceIsolation::default(),
             tone: None,
+            prefetch_through: None,
         })
     }
 
@@ -827,6 +829,9 @@ impl ExportAudioTrack {
         self.samples.truncate(self.samples.len() - discard);
         self.source_start = retained_start;
         while self.eof.is_none() && self.source.position() < end as u64 {
+            if let Some(last) = self.prefetch_through.take() {
+                self.source.start_read_ahead(Some(last));
+            }
             let wanted = (end as u64 - self.source.position()).min(12_000) as usize;
             match self
                 .source
@@ -2842,11 +2847,16 @@ mod tests {
         let abort = Arc::new(AtomicBool::new(false));
         for plan in [None, Some(76_000)] {
             let mut track = ExportAudioTrack::open(&path, 0, true, 0.0, &user, &abort).unwrap();
-            track.source.start_read_ahead(plan);
-            track.prepare(0, 0, 0).unwrap();
-            assert_eq!(track.source.position(), 0);
+            if plan.is_some() {
+                track.prefetch_through = plan;
+                track.prepare(0, 0, 0).unwrap();
+                assert_eq!(track.prefetch_through, plan);
+            } else {
+                track.source.start_read_ahead(None);
+            }
             for (start, end) in [(7, 15), (23_977, 24_123), (71_998, 75_001)] {
                 track.prepare(start, end, 0).unwrap();
+                assert_eq!(track.prefetch_through, None);
                 assert_eq!(
                     track.samples,
                     full.samples()[start as usize * 2..end as usize * 2]
