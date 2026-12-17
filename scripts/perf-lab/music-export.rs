@@ -90,7 +90,7 @@ async fn main() -> anyhow::Result<()> {
             "Speech with intro and outro",
             &AudioProjectSources {
                 microphone: Some(output),
-                system_audio: None,
+                system_audio: args.next().map(PathBuf::from),
             },
         )?;
         println!("{}", meta.project_path.display());

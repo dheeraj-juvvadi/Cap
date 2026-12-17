@@ -1,4 +1,4 @@
-name: Measure Windows audio and MP4 exports with timeline music
+name: Compare Windows release music exports across three builds
 on:
   push:
     branches: [perf-lab/music-win-dec17]
@@ -6,10 +6,10 @@ permissions:
   contents: read
 jobs:
   verify:
-    name: '${{ matrix.os }} · audio and MP4 exports'
+    name: '${{ matrix.os }} · release audio exports'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 65
+    timeout-minutes: 105
     strategy:
       fail-fast: false
       matrix:
@@ -17,8 +17,10 @@ jobs:
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
+      PROFILE: release
+      CANDIDATE_SHA: f91c2f92f8effb2072aeaf330ba2c24ab05bc438
       OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
-      BENCH_PLAN: 'speech-wav:6 cut-wav:4 official-wav:5 plain-wav:2 cut-mp3:2 trim-mp4:2'
+      BENCH_PLAN: 'official-wav:18 speech-wav:6 cut-wav:6 official-mp3:6 cut-mp3:6 dual-wav:6 plain-wav:6'
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
@@ -39,7 +41,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-opt2' || 'cap-resident-optimized-dec15' }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-release' || 'cap-resident-optimized-dec15' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries

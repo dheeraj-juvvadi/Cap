@@ -15,6 +15,7 @@ parser = argparse.ArgumentParser()
 for key in ("repo", "work", "before", "after", "voice"):
     parser.add_argument("--" + key, type=Path, required=True)
 parser.add_argument("--reference", type=Path)
+parser.add_argument("--original", type=Path)
 parser.add_argument("--pairs", type=int, default=5)
 parser.add_argument("--modes", nargs="+", default=["speech-wav", "cut-wav", "plain-wav"])
 parser.add_argument("--keep", action="store_true")
@@ -23,9 +24,10 @@ a.repo = a.repo.resolve()
 a.work = a.work.resolve()
 a.work.mkdir(parents=True, exist_ok=True)
 bins = {"before": a.before.resolve(), "after": a.after.resolve()}
+if a.original: bins={"before":bins["before"],"original":a.original.resolve(),"after":bins["after"]}
 music = a.repo / "apps/desktop-gpui/assets/music/lofi-study-calm-peaceful-chill-hop-fassounds.mp3"
 voice_hash=hashlib.sha256(a.voice.read_bytes()).hexdigest()
-metadata={"voice_sha256":voice_hash,"os":platform.platform(),"cpu":platform.processor(),"cores":os.cpu_count(),"height":os.environ["BENCH_HEIGHT"],"fps":os.environ["BENCH_FPS"],"source":os.environ.get("GITHUB_SHA"),"main":os.environ.get("BASE_SHA")}
+metadata={"voice_sha256":voice_hash,"os":platform.platform(),"cpu":platform.processor(),"cores":os.cpu_count(),"height":os.environ["BENCH_HEIGHT"],"fps":os.environ["BENCH_FPS"],"source":os.environ.get("GITHUB_SHA"),"main":os.environ.get("BASE_SHA"),"original":os.environ.get("OLD_SHA"),"candidate":os.environ.get("CANDIDATE_SHA"),"profile":os.environ.get("PROFILE")}
 print(metadata,flush=True)
 (a.work/"metadata.json").write_text(json.dumps(metadata))
 env = os.environ.copy()
@@ -56,12 +58,21 @@ def fixture(kind, project):
         config["camera"]["hide"] = True
         config["timeline"] = dict(segments=[dict(recordingSegment=0, timescale=1, start=0, end=length)], zoomSegments=[])
     else:
-        if kind not in ("speech", "cut", "plain"):
+        if kind not in ("speech", "cut", "plain", "dual"):
             raise ValueError(kind)
-        subprocess.run([bins["before"], "setup", project, a.voice.resolve()], check=True, env=env,
+        inputs=[a.voice.resolve()]
+        if kind == "dual":
+            inputs=[]
+            for index,name in enumerate(["audio-input.ogg","system_audio.ogg"]):
+                path=a.work/("source-"+name)
+                if not path.exists():
+                    source=a.reference/"content/segments/segment-0"/name
+                    subprocess.run(["ffmpeg","-nostdin","-v","error","-stream_loop","-1","-i",str(source),"-t","600.1","-c:a","libopus","-ar","48000","-ac",str(index+1),str(path)],check=True)
+                inputs.append(path)
+        subprocess.run([bins["before"], "setup", project, *inputs], check=True, env=env,
                        stdout=subprocess.DEVNULL, stderr=(a.work / "setup.log").open("ab"))
         config = json.loads((project / "project-config.json").read_text())
-        length = 1670 if kind in ("speech", "plain") else 30
+        length = 600 if kind=="dual" else 1670 if kind in ("speech", "plain") else 30
         config["timeline"] = dict(segments=[dict(recordingSegment=0, timescale=1, start=0, end=length)], zoomSegments=[])
     config["audio"].update(mute=False, improve=False)
     if kind not in ("control", "plain"):
@@ -108,7 +119,7 @@ def trial(mode, kind, side, project, pair):
     if mode=="gpui":
         payload.update(streaming=payload["streaming_audio"],elapsed_us=payload["total_ms"]*1000,build_us=payload["build_ms"]*1000)
     if mode in ("mp4", "turbo", "gpui"):
-        expected = side=="after" or kind=="control"
+        expected = side!="before" or kind=="control"
         if payload["streaming"] != expected:
             raise AssertionError((kind,mode,side,payload))
     row = dict(fixture=kind,mode=mode,side=side,pair=pair,peak_mib=payload["peak_mib"],
@@ -122,6 +133,7 @@ def trial(mode, kind, side, project, pair):
         with wave.open(str(path),"rb") as f:
             row["frames"]=f.getnframes()
             assert (f.getnchannels(), f.getframerate(), f.getsampwidth()) == (2,48000,2)
+            if kind=="dual":assert f.getnframes()==600*48000
             if kind in ("plain","speech","cut"):
                 assert f.getnframes()==(30 if kind=="cut" else 1670)*48000
         row["audio"]=checksum(path)
@@ -143,18 +155,24 @@ for case in a.modes:
     kind,mode=case.split("-")
     fixtures={x:a.work / (case+"-"+x+".cap") for x in bins}
     fixture(kind,fixtures["before"])
-    shutil.copytree(fixtures["before"],fixtures["after"])
+    for side in list(bins)[1:]:shutil.copytree(fixtures["before"],fixtures[side])
     rows=[]
     for i in range(0,a.pairs+1):
-        pair = [trial(mode,kind,s,fixtures[s],i) for s in (["before","after"] if i%2 else ["after","before"])]
+        sides=list(bins)
+        if len(sides)==3:
+            import itertools
+            order=list(itertools.permutations(sides))[(i-1)%6]
+        else:
+            order=sides if i%2 else sides[::-1]
+        pair = [trial(mode,kind,s,fixtures[s],i) for s in order]
         for key in ("audio","video","frames"):
-            if pair[0].get(key)!=pair[1].get(key):
+            if len(set(r.get(key) for r in pair))!=1:
                 raise AssertionError(f"{case} pair {i} differed in {key}: {pair}")
         if i:rows.extend(pair)
     summary={k:[statistics.median(x[k] for x in rows if x["side"]==s) for s in bins]
              for k in rows[0] if k.endswith(("_ms","_mib"))}
-    print(case,"medians before, after",json.dumps(summary),flush=True)
+    print(case,"medians "+" / ".join(bins),json.dumps(summary),flush=True)
     with (a.work / "summary.jsonl").open("a") as f:
-        print(json.dumps(dict(case=case,pairs=a.pairs,medians=summary)),file=f)
+        print(json.dumps(dict(case=case,pairs=a.pairs,builds=list(bins),medians=summary)),file=f)
     for project in fixtures.values():
         shutil.rmtree(project)

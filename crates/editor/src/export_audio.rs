@@ -17,6 +17,8 @@ use std::{
     },
 };
 
+mod read_ahead;
+
 pub(crate) const EXPORT_AUDIO_BLOCK_SAMPLES: usize = 4_096;
 const MAX_PARALLEL_AUDIO_SOURCES: usize = 4;
 const MAX_ENHANCED_WINDOW_SAMPLES: usize = EXPORT_AUDIO_BLOCK_SAMPLES
@@ -189,6 +191,7 @@ fn run_source_jobs<T: Send, R: Send>(
 pub struct ExportAudioRenderer {
     renderer: AudioRenderer,
     sources: ExportAudioSources,
+    output: Vec<f32>,
     failure: Option<ExportAudioError>,
 }
 
@@ -248,6 +251,22 @@ impl ExportAudioPreparation {
         })
     }
 
+    pub fn start_read_ahead(&mut self) -> Result<(), ExportAudioError> {
+        if self.sources.tracks.iter().flatten().count() > MAX_PARALLEL_AUDIO_SOURCES {
+            return Ok(());
+        }
+        for track in self.sources.tracks.iter_mut().flatten() {
+            track
+                .source
+                .start_read_ahead()
+                .map_err(|error| ExportAudioError::Worker {
+                    source_index: track.source_index,
+                    message: error.to_string(),
+                })?;
+        }
+        Ok(())
+    }
+
     pub fn finish(
         self,
         segments: &[SegmentMedia],
@@ -274,6 +293,7 @@ impl ExportAudioPreparation {
         Ok(ExportAudioRenderer {
             renderer: AudioRenderer::new(Vec::new()),
             sources: self.sources,
+            output: Vec::new(),
             failure: None,
         })
     }
@@ -412,9 +432,15 @@ impl ExportAudioRenderer {
         if let Some(error) = &self.failure {
             return Err(error.clone());
         }
-        let result = self
-            .renderer
-            .render_export_chunks(&mut self.sources, samples, project, emit);
+        self.output
+            .resize(samples.min(EXPORT_AUDIO_BLOCK_SAMPLES) * 2, 0.0);
+        let result = self.renderer.render_export_chunks(
+            &mut self.sources,
+            &mut self.output,
+            samples,
+            project,
+            emit,
+        );
         if let Err(error) = &result {
             self.failure = Some(error.clone());
         }
@@ -579,7 +605,7 @@ impl ExportAudioSources {
 }
 
 struct ExportAudioTrack {
-    source: AudioStream,
+    source: read_ahead::TrackSource,
     source_index: usize,
     path: PathBuf,
     mic: bool,
@@ -611,7 +637,7 @@ impl ExportAudioTrack {
                 source,
             })?;
         Ok(Self {
-            source,
+            source: read_ahead::TrackSource::Inline(Box::new(source)),
             source_index,
             path: path.to_path_buf(),
             mic,
@@ -1265,6 +1291,7 @@ mod tests {
                     abort: cancellation.clone(),
                     cancellation,
                 },
+                output: Vec::new(),
                 failure: None,
             },
         )
@@ -2142,6 +2169,7 @@ mod tests {
                 cancellation: Arc::new(AtomicBool::new(false)),
                 abort: Arc::new(AtomicBool::new(false)),
             },
+            output: Vec::new(),
             failure: None,
         };
         renderer
@@ -2711,6 +2739,7 @@ mod tests {
                 cancellation: cancellation.clone(),
                 abort: cancellation.clone(),
             },
+            output: Vec::new(),
             failure: None,
         };
         let error = candidate

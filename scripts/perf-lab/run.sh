@@ -8,25 +8,31 @@ if [[ "$RUNNER_OS" == Windows ]]; then
   suffix=.exe
   cp target/native-deps/dxc/dxcompiler.dll target/native-deps/dxc/dxil.dll "$work/bench/"
 fi
+export PYTHONUTF8=1
 ffmpeg -version | sed -n '1p'
 rustc -Vv
-git rev-parse HEAD "$BASE_SHA" "$OLD_SHA"
+git rev-parse HEAD "$BASE_SHA" "$OLD_SHA" "$CANDIDATE_SHA"
+git diff --exit-code "$CANDIDATE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
 paths=()
 while IFS= read -r path; do paths+=("$path"); done < <(git diff --name-only "$BASE_SHA" HEAD -- crates)
 test "${#paths[@]}" -gt 0
 src=crates/export/examples/music-export.rs
 test ! -e "$src"
 cp "$lab/music-export.rs" "$src"
-for side in before after; do
-  if [[ $side == before ]]; then rev="$BASE_SHA"; else rev=HEAD; fi
+args=()
+folder=debug
+if [[ "$PROFILE" == release ]]; then args+=(--release); folder=release; fi
+sides=(before original after)
+for side in "${sides[@]}"; do
+  if [[ $side == before ]]; then rev="$BASE_SHA"; elif [[ $side == original ]]; then rev="$OLD_SHA"; else rev=HEAD; fi
   git restore --source="$rev" -- "${paths[@]}"
   if [[ "$RUNNER_OS" == Windows ]]; then
-    MSYS_NO_PATHCONV=1 cargo rustc --locked -p cap-export --example music-export -- -C link-arg=/STACK:16777216
+    MSYS_NO_PATHCONV=1 cargo rustc "${args[@]}" --locked -p cap-export --example music-export -- -C link-arg=/STACK:16777216
   else
-    cargo build --locked -p cap-export --example music-export
+    cargo build "${args[@]}" --locked -p cap-export --example music-export
   fi
-  cp "target/debug/examples/music-export$suffix" "$work/bench/$side$suffix"
-  sha256sum "$work/bench/$side$suffix"
+  cp "target/$folder/examples/music-export$suffix" "$work/bench/$side$suffix"
+  shasum -a 256 "$work/bench/$side$suffix" 2>/dev/null || sha256sum "$work/bench/$side$suffix"
 done
 git diff --exit-code -- crates
 unset LD_LIBRARY_PATH DYLD_LIBRARY_PATH
@@ -37,4 +43,4 @@ if ! curl -fsSL --retry 2 --max-time 90 https://archive.org/download/adventures_
 fi
 export BENCH_FPS=${BENCH_FPS:-30} BENCH_HEIGHT=${BENCH_HEIGHT:-360}
 read -r -a cases <<< "$BENCH_PLAN"
-python3 -u "$lab/compare.py" --repo . --voice "$voice" --work "$work/results" --reference performance-fixtures/reference-recording.cap --before "$work/bench/before$suffix" --after "$work/bench/after$suffix" --modes "${cases[@]}"
+python3 -u "$lab/compare.py" --repo . --voice "$voice" --work "$work/results" --reference performance-fixtures/reference-recording.cap --original "$work/bench/original$suffix" --before "$work/bench/before$suffix" --after "$work/bench/after$suffix" --modes "${cases[@]}"
