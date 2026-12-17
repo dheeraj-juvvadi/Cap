@@ -1,0 +1,671 @@
+[
+  {
+    "baseline": {
+      "label": "aac-replace-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "a602d7ddee677124a393203fad3f69b3b09c9c64f1512262654ba50d38593003",
+        "frame_bytes_and_pts_sha256": "dbf8614c9329b9e37ecb29422cff00d09e4bbf5d95695d63418f8ffa3f3bc4de",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "aac-replace-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "a602d7ddee677124a393203fad3f69b3b09c9c64f1512262654ba50d38593003",
+        "frame_bytes_and_pts_sha256": "dbf8614c9329b9e37ecb29422cff00d09e4bbf5d95695d63418f8ffa3f3bc4de",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": true,
+    "max_abs": 0.0,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "aac-replace-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "57f1c52e668a9b86ebe38122edac91082392a05060913c8b20fdd4e48272190f",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "d5200f5adccf36e3d061278858e988058bab177ead4d24bc8e4068ce1e0b703c",
+        "frame_bytes_and_pts_sha256": "77d1999e5897323bb0a3e6df157ce44b3aa3a1d2c4e539440658dcd6f634a047",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "aac-replace-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "94874b69dec0727632fac6e35d946180360495ae6038b66ff4d17f29254725e7",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "d5200f5adccf36e3d061278858e988058bab177ead4d24bc8e4068ce1e0b703c",
+        "frame_bytes_and_pts_sha256": "77d1999e5897323bb0a3e6df157ce44b3aa3a1d2c4e539440658dcd6f634a047",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.0728836059570312e-06,
+    "signal_to_difference_db": 137.08305839218133,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "aac-new-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "a602d7ddee677124a393203fad3f69b3b09c9c64f1512262654ba50d38593003",
+        "frame_bytes_and_pts_sha256": "dbf8614c9329b9e37ecb29422cff00d09e4bbf5d95695d63418f8ffa3f3bc4de",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "aac-new-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "a602d7ddee677124a393203fad3f69b3b09c9c64f1512262654ba50d38593003",
+        "frame_bytes_and_pts_sha256": "dbf8614c9329b9e37ecb29422cff00d09e4bbf5d95695d63418f8ffa3f3bc4de",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": true,
+    "max_abs": 0.0,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "aac-new-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "c6d3fddc9507435e1d9cef800afd3334918c235c92149a52598866eb9ff6eb82",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "d5200f5adccf36e3d061278858e988058bab177ead4d24bc8e4068ce1e0b703c",
+        "frame_bytes_and_pts_sha256": "77d1999e5897323bb0a3e6df157ce44b3aa3a1d2c4e539440658dcd6f634a047",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "aac-new-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "94874b69dec0727632fac6e35d946180360495ae6038b66ff4d17f29254725e7",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "d5200f5adccf36e3d061278858e988058bab177ead4d24bc8e4068ce1e0b703c",
+        "frame_bytes_and_pts_sha256": "77d1999e5897323bb0a3e6df157ce44b3aa3a1d2c4e539440658dcd6f634a047",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 6.104260683059692e-05,
+    "signal_to_difference_db": 98.71028192132313,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "aac-replace-music-short",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "b081fc03bd3ab4d61ab7b0caa62046402b660f9a5475ed4ee4a92d719f0ed872",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "f9aba1bb6053c8e41d3cba1dd45039a347f46ef1b1655db933eccb79128ead68",
+        "frame_bytes_and_pts_sha256": "f4289798e00fe9c2a6422b03ed0048f1d2b2c1589c8d2d3878bd8eef098433d1",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "aac-replace-music-short",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "9daf1380ccda598b1cc74421b4d7f015af8b2c1ac495c415db0a3cedd2621f70",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "f9aba1bb6053c8e41d3cba1dd45039a347f46ef1b1655db933eccb79128ead68",
+        "frame_bytes_and_pts_sha256": "f4289798e00fe9c2a6422b03ed0048f1d2b2c1589c8d2d3878bd8eef098433d1",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.9669532775878906e-06,
+    "signal_to_difference_db": 131.90736526717893,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "aac-replace-music-no-editor",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "a602d7ddee677124a393203fad3f69b3b09c9c64f1512262654ba50d38593003",
+        "frame_bytes_and_pts_sha256": "dbf8614c9329b9e37ecb29422cff00d09e4bbf5d95695d63418f8ffa3f3bc4de",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "aac-replace-music-no-editor",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "a602d7ddee677124a393203fad3f69b3b09c9c64f1512262654ba50d38593003",
+        "frame_bytes_and_pts_sha256": "dbf8614c9329b9e37ecb29422cff00d09e4bbf5d95695d63418f8ffa3f3bc4de",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": true,
+    "max_abs": 0.0,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "6b0b268d315bf1133608bd7e19c7a67c5e6687b01c5c1927884744ae313c08f6",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "89ea20d42558357556bbd318bacd90200fcc6d055119d8c1d557b1f80b0d2b3e",
+        "frame_bytes_and_pts_sha256": "480ba8f316adb52c5a1249386d4ce42a4de5632d9b0bc5a19618c2bf7dc25cf7",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "opus-replace-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "37812eae6400e7d176d632da34b25b5d5665ec32d0b62c1cef77637c82b8cc2a",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "89ea20d42558357556bbd318bacd90200fcc6d055119d8c1d557b1f80b0d2b3e",
+        "frame_bytes_and_pts_sha256": "480ba8f316adb52c5a1249386d4ce42a4de5632d9b0bc5a19618c2bf7dc25cf7",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.341104507446289e-07,
+    "signal_to_difference_db": 152.03073566272192,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "96f52882c695008fdb4d77813dd3113f604222f87fca4ee3f36a7c16efea45ed",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "a6ab9af633001b8fb32464d90b15dbff9de84a851631b4f64c9ee035c4852877",
+        "frame_bytes_and_pts_sha256": "f5e097846c98d24770a3223a56486aa018cb0c7ce9be5eb7446783abd1a28014",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "opus-replace-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "560fe4ccff815e140d695e4a76515aebde7091223e869b8b6844bf6e5a384445",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "a6ab9af633001b8fb32464d90b15dbff9de84a851631b4f64c9ee035c4852877",
+        "frame_bytes_and_pts_sha256": "f5e097846c98d24770a3223a56486aa018cb0c7ce9be5eb7446783abd1a28014",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.8924474716186523e-06,
+    "signal_to_difference_db": 129.96213662150348,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "opus-new-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "6b0b268d315bf1133608bd7e19c7a67c5e6687b01c5c1927884744ae313c08f6",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "89ea20d42558357556bbd318bacd90200fcc6d055119d8c1d557b1f80b0d2b3e",
+        "frame_bytes_and_pts_sha256": "480ba8f316adb52c5a1249386d4ce42a4de5632d9b0bc5a19618c2bf7dc25cf7",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "opus-new-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "37812eae6400e7d176d632da34b25b5d5665ec32d0b62c1cef77637c82b8cc2a",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "89ea20d42558357556bbd318bacd90200fcc6d055119d8c1d557b1f80b0d2b3e",
+        "frame_bytes_and_pts_sha256": "480ba8f316adb52c5a1249386d4ce42a4de5632d9b0bc5a19618c2bf7dc25cf7",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.341104507446289e-07,
+    "signal_to_difference_db": 152.03073566272192,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "opus-new-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "74611fb3b887af3506e566f1f6b8d82ba4a8d62657b8d646aaea74b57e85d36a",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "a6ab9af633001b8fb32464d90b15dbff9de84a851631b4f64c9ee035c4852877",
+        "frame_bytes_and_pts_sha256": "f5e097846c98d24770a3223a56486aa018cb0c7ce9be5eb7446783abd1a28014",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "opus-new-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "560fe4ccff815e140d695e4a76515aebde7091223e869b8b6844bf6e5a384445",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false,
+      "trace": {
+        "preencode_f32_sha256": "a6ab9af633001b8fb32464d90b15dbff9de84a851631b4f64c9ee035c4852877",
+        "frame_bytes_and_pts_sha256": "f5e097846c98d24770a3223a56486aa018cb0c7ce9be5eb7446783abd1a28014",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0007639415562152863,
+    "signal_to_difference_db": 75.6526573932918,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-music-short",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "43ee22741e79777b7967cee09dff33f80196b1b05dde08444e5ba783be026cfe",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "39ab91816922e48bca9a132ef4103eb7a670f2c0a4533a081aa7cb303d986a16",
+        "frame_bytes_and_pts_sha256": "8f7ae139caede623c1e5580a8bea73dc8a42d4ddd3d44236504ba708b32a1816",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "opus-replace-music-short",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "32d549836a1f4ecd59d0dc9bbcff6351e41b3380a005bac8316596dcf7dfcddc",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "39ab91816922e48bca9a132ef4103eb7a670f2c0a4533a081aa7cb303d986a16",
+        "frame_bytes_and_pts_sha256": "8f7ae139caede623c1e5580a8bea73dc8a42d4ddd3d44236504ba708b32a1816",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.7881393432617188e-07,
+    "signal_to_difference_db": 147.12767616654293,
+    "trace_equal": true
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-music-no-editor",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "6b0b268d315bf1133608bd7e19c7a67c5e6687b01c5c1927884744ae313c08f6",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "89ea20d42558357556bbd318bacd90200fcc6d055119d8c1d557b1f80b0d2b3e",
+        "frame_bytes_and_pts_sha256": "480ba8f316adb52c5a1249386d4ce42a4de5632d9b0bc5a19618c2bf7dc25cf7",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "combined": {
+      "label": "opus-replace-music-no-editor",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "37812eae6400e7d176d632da34b25b5d5665ec32d0b62c1cef77637c82b8cc2a",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true,
+      "trace": {
+        "preencode_f32_sha256": "89ea20d42558357556bbd318bacd90200fcc6d055119d8c1d557b1f80b0d2b3e",
+        "frame_bytes_and_pts_sha256": "480ba8f316adb52c5a1249386d4ce42a4de5632d9b0bc5a19618c2bf7dc25cf7",
+        "frames": 469,
+        "samples_per_channel": 480000
+      }
+    },
+    "pcm_equal": false,
+    "max_abs": 1.341104507446289e-07,
+    "signal_to_difference_db": 152.03073566272192,
+    "trace_equal": true
+  }
+]

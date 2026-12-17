@@ -1,0 +1,518 @@
+[
+  {
+    "baseline": {
+      "label": "aac-replace-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "aac-replace-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "994c1f5a31148321e110de8ece942b9ecd4f4b38fe78c5307fa223a8be193dce",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 8.492916822433472e-05,
+    "signal_to_difference_db": 92.8595686285226
+  },
+  {
+    "baseline": {
+      "label": "aac-replace-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "57f1c52e668a9b86ebe38122edac91082392a05060913c8b20fdd4e48272190f",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "aac-replace-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "e19f61e2b93f250bb25478ff0df23b8d8047fc9b030644a574008a8c28701b9f",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 6.104260683059692e-05,
+    "signal_to_difference_db": 98.7102836681733
+  },
+  {
+    "baseline": {
+      "label": "aac-new-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": false
+    },
+    "combined": {
+      "label": "aac-new-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "994c1f5a31148321e110de8ece942b9ecd4f4b38fe78c5307fa223a8be193dce",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false
+    },
+    "pcm_equal": false,
+    "max_abs": 8.492916822433472e-05,
+    "signal_to_difference_db": 92.8595686285226
+  },
+  {
+    "baseline": {
+      "label": "aac-new-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "57f1c52e668a9b86ebe38122edac91082392a05060913c8b20fdd4e48272190f",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": false
+    },
+    "combined": {
+      "label": "aac-new-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "e19f61e2b93f250bb25478ff0df23b8d8047fc9b030644a574008a8c28701b9f",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false
+    },
+    "pcm_equal": false,
+    "max_abs": 6.104260683059692e-05,
+    "signal_to_difference_db": 98.7102836681733
+  },
+  {
+    "baseline": {
+      "label": "aac-replace-music-short",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "b081fc03bd3ab4d61ab7b0caa62046402b660f9a5475ed4ee4a92d719f0ed872",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "aac-replace-music-short",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "683ed8d82e8c315552bf4353df7a9a5a6c0a81896174e4a0a9016fc3548d9baa",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 6.311386823654175e-05,
+    "signal_to_difference_db": 95.9660966532609
+  },
+  {
+    "baseline": {
+      "label": "aac-replace-music-no-editor",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "f2858c78460e5ea00521721acf10d6a164724a16448959b2700f659a58cafbcb",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "aac-replace-music-no-editor",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "994c1f5a31148321e110de8ece942b9ecd4f4b38fe78c5307fa223a8be193dce",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 8.492916822433472e-05,
+    "signal_to_difference_db": 92.8595686285226
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "6b0b268d315bf1133608bd7e19c7a67c5e6687b01c5c1927884744ae313c08f6",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "opus-replace-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "9c073ebaedde426af7d200f83fb32550b830569ec9b44f8999b2eb93d68d9091",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0007927026599645615,
+    "signal_to_difference_db": 79.05508732110523
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "96f52882c695008fdb4d77813dd3113f604222f87fca4ee3f36a7c16efea45ed",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "opus-replace-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "44dbdc6e0f2131bd697a9f8778af391f9aa3fd729bc1c5398050bb8d5ffb18e7",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0007639415562152863,
+    "signal_to_difference_db": 75.65261992759824
+  },
+  {
+    "baseline": {
+      "label": "opus-new-music",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "6b0b268d315bf1133608bd7e19c7a67c5e6687b01c5c1927884744ae313c08f6",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": false
+    },
+    "combined": {
+      "label": "opus-new-music",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "9c073ebaedde426af7d200f83fb32550b830569ec9b44f8999b2eb93d68d9091",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0007927026599645615,
+    "signal_to_difference_db": 79.05508732110523
+  },
+  {
+    "baseline": {
+      "label": "opus-new-plain",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "96f52882c695008fdb4d77813dd3113f604222f87fca4ee3f36a7c16efea45ed",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": false
+    },
+    "combined": {
+      "label": "opus-new-plain",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "44dbdc6e0f2131bd697a9f8778af391f9aa3fd729bc1c5398050bb8d5ffb18e7",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 2,
+      "streaming": true,
+      "replacing": false
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0007639415562152863,
+    "signal_to_difference_db": 75.65261992759824
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-music-short",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "43ee22741e79777b7967cee09dff33f80196b1b05dde08444e5ba783be026cfe",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "opus-replace-music-short",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "e3a5238581a4e2371a11a9ea21f7cd6f5f1c10d9e5b135a176e5a672f27abe6d",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "fea0d80b4d9b69043a504c04e12ad5ba622e6c65d0ab6dc88ae9c40aef4065dc",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0016653239727020264,
+    "signal_to_difference_db": 67.56592317463145
+  },
+  {
+    "baseline": {
+      "label": "opus-replace-music-no-editor",
+      "tag": "baseline",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "6b0b268d315bf1133608bd7e19c7a67c5e6687b01c5c1927884744ae313c08f6",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": false,
+      "replacing": true
+    },
+    "combined": {
+      "label": "opus-replace-music-no-editor",
+      "tag": "combined",
+      "video": {
+        "count": 300,
+        "samples": 300,
+        "digest": "00a67aefb8072e55504f1faac9642c8e24ee461d9434c9e60c6db7d92e7237fd",
+        "timing": "0336d304900fe1182a4d80d27047ab7a405f88b74f4d92d149a840f3cfeecdcf"
+      },
+      "audio": {
+        "count": 469,
+        "samples": 480000,
+        "digest": "9c073ebaedde426af7d200f83fb32550b830569ec9b44f8999b2eb93d68d9091",
+        "timing": "d2ff12cfb38bedd07f7bd32ae85d43a89d2d3a4523ba6edb45ab86b6b271f872"
+      },
+      "reused": 0,
+      "streaming": true,
+      "replacing": true
+    },
+    "pcm_equal": false,
+    "max_abs": 0.0007927026599645615,
+    "signal_to_difference_db": 79.05508732110523
+  }
+]

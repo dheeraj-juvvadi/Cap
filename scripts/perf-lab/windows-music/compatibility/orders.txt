@@ -1,0 +1,6 @@
+Depth 1 clean 5 unique trees 5
+Depth 2 clean 20 unique trees 10
+Depth 3 clean 60 unique trees 10
+Depth 4 clean 120 unique trees 5
+Depth 5 clean 120 unique trees 1
+Verified 120 orders against 4d1156995f1ea0981de8939ae50151d474534119

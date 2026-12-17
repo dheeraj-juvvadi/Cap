@@ -1,0 +1,3 @@
+{"kind": "trim", "mode": "turbo", "pair": 1, "video_frames": 900, "video_changed": 0, "video_timing_equal": true, "audio_frames": 704, "audio_changed": 0, "audio_timing_equal": true, "samples_ch": 720000, "max_difference": 0.0, "identical_pcm": true}
+{"kind": "trim", "mode": "turbo", "pair": 2, "video_frames": 900, "video_changed": 0, "video_timing_equal": true, "audio_frames": 704, "audio_changed": 0, "audio_timing_equal": true, "samples_ch": 720000, "max_difference": 0.0, "identical_pcm": true}
+{"kind": "trim", "mode": "turbo", "pair": 3, "video_frames": 900, "video_changed": 0, "video_timing_equal": true, "audio_frames": 704, "audio_changed": 0, "audio_timing_equal": true, "samples_ch": 720000, "max_difference": 0.0, "identical_pcm": true}

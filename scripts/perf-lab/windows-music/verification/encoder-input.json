@@ -1,0 +1,53 @@
+[
+  {
+    "case": "control-mp4-1",
+    "f32": {
+      "sha256": "82724d05a86dec6d2bb0d575d5f3386f9064f5d28b56cc63e2195cddfa97f1a6",
+      "size": 11834240
+    },
+    "stereo_sample_frames": 1479280,
+    "codec": {
+      "sha256": "53fa32a84e348447c1aa2b9c256269e182f96ef2634c15948110bc798f6ac75d",
+      "size": 5963360
+    },
+    "encoder_frames": 1445,
+    "fpcr": {
+      "sha256": "95aa74099c1e87073ef5952b280bb0e7bbcb7b68e73d5f6a90823f6008b14132",
+      "size": 2890
+    }
+  },
+  {
+    "case": "official-mp4-1",
+    "f32": {
+      "sha256": "22030f81d54e0162aa006332e05a5e6be5f605cedb53f055cc8199d5a0b1fec7",
+      "size": 11834240
+    },
+    "stereo_sample_frames": 1479280,
+    "codec": {
+      "sha256": "e493516737c4be18e6b6bdfaec2c3e41cc1b0f4eb6fb414face223a207f043b7",
+      "size": 5963360
+    },
+    "encoder_frames": 1445,
+    "fpcr": {
+      "sha256": "95aa74099c1e87073ef5952b280bb0e7bbcb7b68e73d5f6a90823f6008b14132",
+      "size": 2890
+    }
+  },
+  {
+    "case": "trim-mp4-1",
+    "f32": {
+      "sha256": "0460d972dee76b3040bd9327c241d9a6adec6b49fbbfb731034a94f315036b95",
+      "size": 5760000
+    },
+    "stereo_sample_frames": 720000,
+    "codec": {
+      "sha256": "41ca5de82684ebb3eda1023dff31c1c8f8df7ed916e22988fb5003a1281a7b10",
+      "size": 2902528
+    },
+    "encoder_frames": 704,
+    "fpcr": {
+      "sha256": "52692e95514eea682a81cd68e09f96eebac46d48cf15e83c4dcb8e95f3c4c570",
+      "size": 1408
+    }
+  }
+]
