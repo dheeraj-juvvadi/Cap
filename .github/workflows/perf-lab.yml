@@ -1,33 +1,15 @@
-name: Measure music exports in the Windows GPUI release workspace desktop
+name: Rebuild and verify music exports on a clean Windows host
 on:
   push:
     branches: [perf-lab/music-win-dec17]
 permissions:
   contents: read
 jobs:
-  compile:
-    outputs:
-      binaries: ${{ steps.benchmark.outcome }}
-    name: '${{ matrix.os }} · build release binaries'
+  reproduce:
+    name: Windows 2025 · clean Git Bash build and matched exports
     if: github.repository == 'dheeraj-juvvadi/Cap'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 175
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2025
-            target: x86_64-pc-windows-msvc
-    env:
-      PROFILE: release
-      CANDIDATE_SHA: 4644f969f590937b741f189b4638f98f918effd4
-      OLD_SHA: 6e3e8bdadb5fc187fb988638eaf033fb2ccd7ce0
-      CARGO_PROFILE_RELEASE_STRIP: symbols
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_INCREMENTAL: '0'
-      RUST_TARGET_TRIPLE: ${{ matrix.target }}
-      CARGO_TERM_COLOR: never
-      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
+    runs-on: windows-2025
+    timeout-minutes: 110
     defaults:
       run:
         shell: bash
@@ -35,125 +17,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 96
-      - uses: ./.github/actions/install-desktop-deps
-        if: runner.os == 'Linux'
-      - run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt,clippy
-      - uses: ./.github/actions/setup-rust-cache
-        with:
-          target: ${{ matrix.target }}
-          prefix-key: cap-gpui-export-music-release
-          workspaces: apps/desktop-gpui -> target
-          save-cache: 'true'
-          cache-on-failure: 'true'
-      - name: Install native media libraries
+          sparse-checkout: |
+            scripts/perf-lab
+      - name: Show the OS and compiler version
         run: |
-          node scripts/setup.js
-          if [[ "$RUNNER_OS" == "Linux" ]]; then
-            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
-          fi
-          rustc +1.95.0 -vV
-          git rev-parse HEAD
-      - name: Use libclang 18 for the FFmpeg 7.1 headers
-        if: runner.os == 'Windows'
-        shell: pwsh
+          node --version
+          python --version
+          rustup --version
+          sha256sum scripts/perf-lab/reproduce-windows.sh
+      - name: Build all three revisions from scratch and run the published script
         run: |
-          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
-          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
-          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
-          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
-          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
-          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
-          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Prepare the desktop build with Cap's GPUI patches
-        run: |
-          git diff --exit-code "$CANDIDATE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
-          node scripts/sync-desktop-versions.mjs
-          bash scripts/prepare-gpui-dependency.sh
-          df -h .
-      - name: Build main, the reviewed PR and the new revision
-        id: benchmark
-        run: bash scripts/perf-lab/run.sh build
+          set -euo pipefail
+          export TMPDIR="$(cygpath -u "$RUNNER_TEMP")/clean"
+          mkdir -p "$TMPDIR"
+          bash scripts/perf-lab/reproduce-windows.sh late-mp4:6 overlap-wav:6 tail-wav:6 cut-mp3:6
+          mkdir verified
+          cp "$TMPDIR"/*/results/local/*.json* verified/
       - uses: actions/upload-artifact@v4
         with:
-          name: benchmark-apps
-          path: ${{ runner.temp }}/bench/*.exe
-          retention-days: 1
-          if-no-files-found: error
-      - name: Verify the full desktop app links against the same production sources
-        run: |
-          cd apps/desktop-gpui
-          cargo +1.95.0 build --release --locked --target "$RUST_TARGET_TRIPLE" --bin cap-gpui
-
-  measure:
-    needs: compile
-    name: '${{ matrix.lane }} · matched release exports'
-    if: ${{ !cancelled() && github.repository == 'dheeraj-juvvadi/Cap' && needs.compile.outputs.binaries == 'success' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 175
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-2025
-            lane: desktop-cut
-            cases: 'trim-mp4:2'
-            offset: 0
-            fps: 60
-            height: 1080
-          - os: windows-2025
-            lane: desktop-studio
-            cases: 'official-mp4:2'
-            offset: 4
-            fps: 60
-            height: 1080
-    env:
-      PROFILE: release
-      CANDIDATE_SHA: 4644f969f590937b741f189b4638f98f918effd4
-      OLD_SHA: 6e3e8bdadb5fc187fb988638eaf033fb2ccd7ce0
-      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
-      LANE: ${{ matrix.lane }}
-      ORDER_OFFSET: ${{ matrix.offset }}
-      BENCH_PLAN: ${{ matrix.cases }}
-      BENCH_HEIGHT: ${{ matrix.height }}
-      BENCH_FPS: ${{ matrix.fps }}
-      RUST_TARGET_TRIPLE: x86_64-pc-windows-msvc
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: CapSoftware/cap-performance-fixtures
-          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
-          path: performance-fixtures
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: benchmark-apps
-          path: ${{ runner.temp }}/bench
-      - name: Install native media libraries
-        run: node scripts/setup.js
-      - name: Identify the display adapter and media libraries
-        shell: pwsh
-        run: |
-          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
-          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
-          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Rotate all three builds and compare decoded video, audio and timestamps
-        run: |
-          ffmpeg -version | sed -n '1p'
-          sha256sum "$RUNNER_TEMP"/bench/*.exe
-          bash scripts/perf-lab/run.sh measure
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: results-${{ matrix.lane }}
-          path: |
-            ${{ runner.temp }}/results/*.jsonl
-            ${{ runner.temp }}/results/*.json
+          name: results-clean-reproduction
+          path: verified/*.json*
           retention-days: 30
           if-no-files-found: error
