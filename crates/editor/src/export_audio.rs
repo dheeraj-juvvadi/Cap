@@ -380,16 +380,12 @@ impl ExportAudioRenderer {
     pub fn open_for_audio_export(
         recording: &RecordingMeta,
         meta: &StudioRecordingMeta,
-        project: &ProjectConfiguration,
         cancellation: Arc<AtomicBool>,
+        has_music: bool,
     ) -> Result<Self, ExportAudioError> {
         let mut preparation =
             ExportAudioPreparation::open(recording, meta, cancellation, Default::default())?;
-        if project
-            .timeline
-            .as_ref()
-            .is_some_and(|t| !t.audio_segments.is_empty())
-        {
+        if has_music {
             preparation.start_read_ahead();
         }
         let log = std::fs::read_to_string(recording.project_path.join("recording-logs.log")).ok();
@@ -1126,8 +1122,8 @@ mod tests {
         let mut renderer = ExportAudioRenderer::open_for_audio_export(
             &recording,
             recording.studio_meta().unwrap(),
-            &ProjectConfiguration::default(),
             Default::default(),
+            true,
         )
         .unwrap();
         let tracks = &renderer.sources.tracks;

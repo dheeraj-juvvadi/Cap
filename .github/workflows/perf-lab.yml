@@ -1,4 +1,4 @@
-name: Verify music export and audio-only preparation on Windows
+name: Check Windows music export speed, memory and output with async preparation
 on:
   push:
     branches: [perf-lab/music-win-dec17]
@@ -18,7 +18,7 @@ jobs:
             target: x86_64-pc-windows-msvc
     env:
       PROFILE: release
-      CANDIDATE_SHA: 5e8bafd78805186d8e32c64ae85fca85f1d0fdb0
+      CANDIDATE_SHA: ef71400a386b8712f155be3e15f08cd19bf136a9
       OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
       CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -118,7 +118,7 @@ jobs:
             fps: 15
     env:
       PROFILE: release
-      CANDIDATE_SHA: 5e8bafd78805186d8e32c64ae85fca85f1d0fdb0
+      CANDIDATE_SHA: ef71400a386b8712f155be3e15f08cd19bf136a9
       OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
       BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
       LANE: ${{ matrix.lane }}
@@ -187,7 +187,7 @@ jobs:
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
       RUST_MIN_STACK: 16777216
-      BASE_SHA: 5e8bafd78805186d8e32c64ae85fca85f1d0fdb0
+      BASE_SHA: ef71400a386b8712f155be3e15f08cd19bf136a9
     defaults:
       run:
         shell: bash
@@ -284,7 +284,7 @@ jobs:
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
       RUST_MIN_STACK: 16777216
-      BASE_SHA: 5e8bafd78805186d8e32c64ae85fca85f1d0fdb0
+      BASE_SHA: ef71400a386b8712f155be3e15f08cd19bf136a9
     defaults:
       run:
         shell: bash

@@ -160,20 +160,23 @@ pub async fn export_audio(
         Ok(music)
     };
     let mut source = if ExportAudioRenderer::eligible(&project, studio_meta) {
-        let renderer = run_blocking(|| {
-            let renderer = ExportAudioRenderer::open_for_audio_export(
-                &recording_meta,
-                studio_meta,
-                &project,
-                cancel.clone(),
-            )?;
-            Ok::<_, TrackExportError>(
-                renderer
-                    .with_music(load_music()?)
-                    .with_input_sounds(InputSounds::load(&project, &recording_meta, studio_meta)),
-            )
-        })?;
-        AudioSource::Streaming(Box::new(renderer))
+        let recording = recording_meta.clone();
+        let studio = studio_meta.clone();
+        let user_cancel = cancel.clone();
+        let has_music = project
+            .timeline
+            .as_ref()
+            .is_some_and(|t| !t.audio_segments.is_empty());
+        let renderer = tokio::task::spawn_blocking(move || {
+            ExportAudioRenderer::open_for_audio_export(&recording, &studio, user_cancel, has_music)
+        })
+        .await
+        .map_err(|error| error.to_string())??;
+        AudioSource::Streaming(Box::new(
+            renderer
+                .with_music(load_music()?)
+                .with_input_sounds(InputSounds::load(&project, &recording_meta, studio_meta)),
+        ))
     } else {
         let force_ffmpeg_decoder = !cfg!(target_os = "macos");
         let segments =
