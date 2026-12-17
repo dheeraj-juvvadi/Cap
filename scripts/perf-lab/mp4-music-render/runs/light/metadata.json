@@ -1,0 +1,15 @@
+{
+	"voice_sha256": "08dbdb62400d61e51ef3bc1cb6112306c5cf253821f5f295e2b0b698d35e70f2",
+	"os": "Windows-2025Server-10.0.26100-SP0",
+	"cpu": "AMD64 Family 26 Model 2 Stepping 1, AuthenticAMD",
+	"cores": 4,
+	"height": "360",
+	"fps": "15",
+	"source": "9ab35e45a80a902822acbf8e1404ea2ece0f438b",
+	"main": "1ffb28ab4b0121ad0495eab91bd667daaf1bb176",
+	"original": "6e3e8bdadb5fc187fb988638eaf033fb2ccd7ce0",
+	"candidate": "4644f969f590937b741f189b4638f98f918effd4",
+	"profile": "release",
+	"offset": "0",
+	"lane": "light"
+}

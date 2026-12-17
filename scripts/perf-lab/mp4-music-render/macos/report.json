@@ -1,0 +1,234 @@
+{
+	"baseline": null,
+	"fingerprint": {
+		"cpu": "Apple M1 (Virtual)",
+		"cpus": 3,
+		"display": "nodisplay",
+		"gpu": "",
+		"machine": "arm64",
+		"mem_gb": 7,
+		"model": "VirtualMac2,1",
+		"os": "15.8.3",
+		"system": "Darwin"
+	},
+	"machine": "macos-15",
+	"minutes": 9.7,
+	"rows": {
+		"export.edited": {
+			"errors": [],
+			"failed": [],
+			"head": [
+				{
+					"_output": "/Users/runner/work/_temp/measure/runs/export.edited/head-0/out.mp4",
+					"audio_decoded_sha": "8e2886de1a16da4a",
+					"audio_stream_sha": "dcc3a9eced083da8",
+					"cpu_s": 18.895,
+					"encoded_sha": "c3142e25c123c291",
+					"exit": 0,
+					"file_sha": "138f094a7c8a9c53",
+					"frames": 402,
+					"stream_sha": "c59566e0ee6798b2",
+					"video_stream_sha": "a931cb11b39b4bf5",
+					"wall_s": 10.659
+				},
+				{
+					"_output": "/Users/runner/work/_temp/measure/runs/export.edited/head-1/out.mp4",
+					"audio_decoded_sha": "8e2886de1a16da4a",
+					"audio_stream_sha": "dcc3a9eced083da8",
+					"cpu_s": 17.416,
+					"encoded_sha": "c4a542b88b34a209",
+					"exit": 0,
+					"file_sha": "679dfc3a7962ccd9",
+					"frames": 402,
+					"stream_sha": "4b381b2b32327bca",
+					"video_stream_sha": "b82f2686d8e0b930",
+					"wall_s": 9.78
+				},
+				{
+					"_output": "/Users/runner/work/_temp/measure/runs/export.edited/head-2/out.mp4",
+					"audio_decoded_sha": "8e2886de1a16da4a",
+					"audio_stream_sha": "dcc3a9eced083da8",
+					"cpu_s": 17.126,
+					"encoded_sha": "ffe1d38c47b64939",
+					"exit": 0,
+					"file_sha": "3d8e4d171cd81f41",
+					"frames": 402,
+					"stream_sha": "65285b5573ab7e9a",
+					"video_stream_sha": "e3c15ec7d8bc8c11",
+					"wall_s": 9.677
+				}
+			],
+			"lines": [
+				["exit", "0", "0", "exact", "SAME"],
+				[
+					"encoded_sha",
+					"None",
+					"c3142e25c123c291/c4a542b88b34a209/ffe1d38c47b64939",
+					"exact",
+					"SAME (nondeterministic here)"
+				],
+				["frames", "402", "402", "exact", "SAME"],
+				["wall_s", "10.37", "9.78", "-5.7% (env 15.45%)", "SAME"],
+				["cpu_s", "16.86", "17.42", "+3.3% (env 7.3%)", "SAME"],
+				["psnr_vs_main_db", ">= 40", "51.1", "worst frame", "SAME"]
+			],
+			"mode": "no baseline"
+		},
+		"export.reference": {
+			"errors": [],
+			"failed": [],
+			"head": [
+				{
+					"_output": "/Users/runner/work/_temp/measure/runs/export.reference/head-0/out.mp4",
+					"audio_decoded_sha": "37ad7e50723c2e13",
+					"audio_stream_sha": "3c66f36e26ed49b5",
+					"cpu_s": 45.023,
+					"encoded_sha": "5894d7cdb92baa73",
+					"exit": 0,
+					"file_sha": "4e436f2eaeeb18b4",
+					"frames": 1850,
+					"stream_sha": "192a9bb69c56d420",
+					"video_stream_sha": "3f237dbc2129d924",
+					"wall_s": 25.916
+				},
+				{
+					"_output": "/Users/runner/work/_temp/measure/runs/export.reference/head-1/out.mp4",
+					"audio_decoded_sha": "37ad7e50723c2e13",
+					"audio_stream_sha": "3c66f36e26ed49b5",
+					"cpu_s": 43.449,
+					"encoded_sha": "5894d7cdb92baa73",
+					"exit": 0,
+					"file_sha": "7f3a2bf54d1b0aa8",
+					"frames": 1850,
+					"stream_sha": "6945d1d226e61427",
+					"video_stream_sha": "e260e96f9281a6d3",
+					"wall_s": 23.916
+				},
+				{
+					"_output": "/Users/runner/work/_temp/measure/runs/export.reference/head-2/out.mp4",
+					"audio_decoded_sha": "37ad7e50723c2e13",
+					"audio_stream_sha": "3c66f36e26ed49b5",
+					"cpu_s": 49.073,
+					"encoded_sha": "5894d7cdb92baa73",
+					"exit": 0,
+					"file_sha": "0f9ef3a76f132d3a",
+					"frames": 1850,
+					"stream_sha": "fe4cae17e4430e93",
+					"video_stream_sha": "0ac8612a9272638a",
+					"wall_s": 26.783
+				}
+			],
+			"lines": [
+				["exit", "0", "0", "exact", "SAME"],
+				[
+					"encoded_sha",
+					"5894d7cdb92baa73",
+					"5894d7cdb92baa73",
+					"exact",
+					"SAME"
+				],
+				["frames", "1850", "1850", "exact", "SAME"],
+				["wall_s", "25.03", "25.92", "+3.5% (env 11.89%)", "SAME"],
+				["cpu_s", "43.32", "45.02", "+3.9% (env 15.07%)", "SAME"],
+				["psnr_vs_main_db", ">= 40", "999.0", "worst frame", "SAME"]
+			],
+			"mode": "no baseline"
+		},
+		"golden.frames": {
+			"errors": [],
+			"failed": [],
+			"head": [
+				{
+					"frames_all": "9dc566f096c80a87",
+					"frames_edited": "ba7ea1d3e32802a3",
+					"frames_reference": "d542a76d20dcb7b1",
+					"frames_zoom": "0c50cba7a1badcc4"
+				},
+				{
+					"frames_all": "9dc566f096c80a87",
+					"frames_edited": "ba7ea1d3e32802a3",
+					"frames_reference": "d542a76d20dcb7b1",
+					"frames_zoom": "0c50cba7a1badcc4"
+				},
+				{
+					"frames_all": "9dc566f096c80a87",
+					"frames_edited": "ba7ea1d3e32802a3",
+					"frames_reference": "d542a76d20dcb7b1",
+					"frames_zoom": "0c50cba7a1badcc4"
+				}
+			],
+			"lines": [
+				["frames_all", "9dc566f096c80a87", "9dc566f096c80a87", "exact", "SAME"],
+				[
+					"frames_reference",
+					"d542a76d20dcb7b1",
+					"d542a76d20dcb7b1",
+					"exact",
+					"SAME"
+				],
+				[
+					"frames_zoom",
+					"0c50cba7a1badcc4",
+					"0c50cba7a1badcc4",
+					"exact",
+					"SAME"
+				],
+				[
+					"frames_edited",
+					"ba7ea1d3e32802a3",
+					"ba7ea1d3e32802a3",
+					"exact",
+					"SAME"
+				]
+			],
+			"mode": "no baseline"
+		},
+		"golden.project": {
+			"errors": [],
+			"failed": [],
+			"head": [
+				{
+					"project_edited": "720cedd2deb1d471",
+					"project_reference": "a8aec858373a2687",
+					"project_zoom": "3da4e8cc81c45f95"
+				},
+				{
+					"project_edited": "720cedd2deb1d471",
+					"project_reference": "a8aec858373a2687",
+					"project_zoom": "3da4e8cc81c45f95"
+				},
+				{
+					"project_edited": "720cedd2deb1d471",
+					"project_reference": "a8aec858373a2687",
+					"project_zoom": "3da4e8cc81c45f95"
+				}
+			],
+			"lines": [
+				[
+					"project_reference",
+					"a8aec858373a2687",
+					"a8aec858373a2687",
+					"exact",
+					"SAME"
+				],
+				[
+					"project_zoom",
+					"3da4e8cc81c45f95",
+					"3da4e8cc81c45f95",
+					"exact",
+					"SAME"
+				],
+				[
+					"project_edited",
+					"720cedd2deb1d471",
+					"720cedd2deb1d471",
+					"exact",
+					"SAME"
+				]
+			],
+			"mode": "no baseline"
+		}
+	},
+	"skipped": {},
+	"verdict": "PASS"
+}
