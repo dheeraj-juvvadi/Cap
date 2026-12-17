@@ -90,13 +90,14 @@ impl AudioStream {
             return;
         };
         let (handoff, start) = mpsc::sync_channel::<Box<Decoder>>(1);
-        let (tx, rx) = mpsc::sync_channel(3);
+        // A short cut can otherwise stall validation until the final seconds of video.
+        // Cap queued PCM at 32 x 192 kB per trimmed track, regardless of source length.
+        let (tx, rx) = mpsc::sync_channel(if through.is_some() { 32 } else { 3 });
         // Keep the inline reader if the OS cannot create another thread.
         let Ok(worker) = thread::Builder::new()
             .name("export-decode".into())
             .spawn(move || {
                 let mut decoder = start.recv().map_err(|_| stopped(0))?;
-                // Three queued 192 kB blocks, plus one decoding and one in use.
                 let frames = MAX_CHUNK_FRAMES / usize::from(decoder.channels());
                 while let ChunkRead::Chunk(chunk) = decoder.read_chunk(frames)? {
                     if tx.send(chunk).is_err()
