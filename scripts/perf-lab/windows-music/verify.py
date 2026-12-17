@@ -354,9 +354,9 @@ if __name__ == "__main__":
             for case, item in results.items():
                 counts[record.get("run", "Mac"), case.split("-")[-1]] += item["n"]
         assert counts[50001101225, "wav"] == 204 and counts[50001101225, "mp3"] == 36
-        assert counts[50001101225, "mp4"] == 6 and counts[50001101225, "turbo"] == 2
+        assert counts[50001101225, "mp4"] == 8 and counts[50001101225, "turbo"] == 2
         assert counts[50002517305, "wav"] == 42 and counts[50002517305, "mp3"] == 6
-        for run in (49996882184,):
+        for run in (50001101225, 49996882184):
             cut_ratios(manifest, run)
         check_compatibility()
         check_mac()

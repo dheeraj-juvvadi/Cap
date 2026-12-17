@@ -54,6 +54,24 @@
     "display": null,
     "ffmpeg": "7.1-full_build-www.gyan.dev"
   },
+  "cut-a": {
+    "candidate": "ef71400a386b8712f155be3e15f08cd19bf136a9",
+    "source": "b696912896a18f5dbdf6b3decea16dc6673f4e7f",
+    "run": 50001101225,
+    "job": 154132848706,
+    "lane": "cut-a",
+    "artifact": 17093624237,
+    "archive_sha256": "251bc07800857cae0e3f55de1808ae7f415b5ec294e802281938afa0df083d2f",
+    "frames_per_second": 15,
+    "build_job": 154127363888,
+    "binary_sha256": {
+      "after": "d1286936d6724d7bd797706dbae1894406cdfca79ccb2ffd0f24188e598c5267",
+      "before": "5afd6a4115f37bf95f25640dfd9fd2314de144733597b69b9874a5f4aec06572",
+      "original": "1ca60fcc16bf1ed1ac202c3008fb44df858b6a9980083d816f197c3aea62004a"
+    },
+    "display": "Microsoft Hyper-V Video 10.0.26100.1150",
+    "ffmpeg": "7.1-full_build-www.gyan.dev"
+  },
   "cut-b": {
     "candidate": "ef71400a386b8712f155be3e15f08cd19bf136a9",
     "source": "b696912896a18f5dbdf6b3decea16dc6673f4e7f",

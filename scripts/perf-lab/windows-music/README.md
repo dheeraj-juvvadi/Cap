@@ -21,16 +21,19 @@ The two Windows audio jobs covered **240 timed comparisons**. All 20 workload me
 
 ### Standard and Turbo MP4
 
-Windows Server 2025, Social preset, 360p at 15 fps. Each row is one runner. Two measurements per build means each median in these rows is the average of two observations. The standard cut jobs are split across three hosts to rotate execution order. The full reference and two-chunk Turbo results are spot checks. The aggregate is the median of six within-triplet percentage changes, so slower virtual machines do not dominate.
+Windows Server 2025, Social preset, 360p at 15 fps. Each row is one runner. Two measurements per build means each median in these rows is the average of two observations. The three standard cut jobs cover all six possible execution orders together. The full reference and two-chunk Turbo results are spot checks. The aggregate is the median of six within-triplet percentage changes, so slower virtual machines do not dominate.
 
 | Test | n | Export time, ms | Change vs main | Peak MiB | CPU time, ms | Faster than main / PR |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [cut-a · 15 s MP4 cut](runs/cut-a/raw.jsonl) | 2 | 245,504.1 / 247,192.4 / 247,476.4 | +0.8% | 742.6 / 426.1 / 426.6 | 274,398.4 / 275,812.5 / 278,085.9 | 0 / 1 |
 | [cut-b · 15 s MP4 cut](runs/cut-b/raw.jsonl) | 2 | 183,271.5 / 183,596.6 / 184,041.2 | +0.4% | 744.6 / 425.9 / 427.3 | 208,875.0 / 207,875.0 / 210,843.8 | 1 / 1 |
 | [cut-c · 15 s MP4 cut](runs/cut-c/raw.jsonl) | 2 | 182,613.5 / 183,236.6 / 182,589.5 | -0.01% | 743.8 / 426.3 / 426.5 | 206,796.9 / 207,460.9 / 207,992.2 | 1 / 2 |
 | [reference · Full two-take MP4](runs/reference/raw.jsonl) | 2 | 41,224.2 / 41,224.8 / 40,965.8 | -0.6% | 771.6 / 754.0 / 753.1 | 140,015.6 / 138,734.4 / 138,289.1 | 2 / 2 |
 | [turbo · 15 s Turbo cut](runs/turbo/raw.jsonl) | 2 | 211,917.9 / 211,951.9 / 211,016.6 | -0.4% | 1,082.9 / 767.7 / 770.4 | 240,976.6 / 240,296.9 / 241,617.2 | 1 / 2 |
 
-This archive contains the first two completed standard cut jobs on the final revision. The six-way comparison in the earlier run is reported separately.
+In the six matched standard cuts, the median change versus main was **+0.28% (2/6 lower)** for export time, **-42.61% (6/6 lower)** for peak memory and +0.78% (1/6 lower) for CPU time. The median paired reduction in preparation time was 1,550 ms. Export time versus the reviewed PR was -0.28% (4/6 lower).
+
+The 15 fps cut timings straddled main. Two of six completed sooner and four took longer, while all six saved memory. The earlier 30 fps run of the same MP4 code, before the standalone WAV and MP3 change, took 1.39% less time and used 43.01% less memory by the same paired calculation. The data support similar total times on these virtual hosts. No speedup is assumed for a specific Windows GPU. Decoded audio, video and per-stream timestamps matched in all ten final Windows MP4 comparisons.
 
 <details>
 <summary>Windows Server 2025 · all ten audio workloads</summary>
@@ -127,7 +130,7 @@ The [separate encoder probes](verification/encoder-input.json) compared 7,357,12
 <details>
 <summary>First fix only, before the standalone decoder change</summary>
 
-[First Windows run](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49996882184) with the same main and reviewed PR. The third build here is the first fix, <code>cc6d83ba</code>. These results are kept separate from the final head. The additional standard cuts here use 360p30.
+[First Windows run](https://github.com/dheeraj-juvvadi/Cap/actions/runs/49996882184) with the same main and reviewed PR. The third build here is the first fix, <code>cc6d83ba</code>. These results are kept separate from the final head. The following supplementary results cover the six standard cuts at 360p30. Full-reference and Turbo spot checks are shown above for the final revision.
 
 | Test | n | Export time, ms | Change vs main | Peak MiB | CPU time, ms | Faster than main / PR |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
