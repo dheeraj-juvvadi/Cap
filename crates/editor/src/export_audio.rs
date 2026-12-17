@@ -249,13 +249,12 @@ impl ExportAudioPreparation {
         })
     }
 
-    pub fn start_read_ahead(&mut self) -> Result<(), ExportAudioError> {
+    pub fn start_read_ahead(&mut self) {
         if self.sources.tracks.iter().flatten().count() <= MAX_PARALLEL_AUDIO_SOURCES {
             for track in self.sources.tracks.iter_mut().flatten() {
-                track.start_read_ahead(None)?;
+                track.source.start_read_ahead(None);
             }
         }
-        Ok(())
     }
 
     pub fn finish(
@@ -394,6 +393,9 @@ impl ExportAudioRenderer {
             return;
         }
         for (index, tracks) in self.sources.tracks.iter_mut().enumerate() {
+            if tracks.is_empty() {
+                continue;
+            }
             let Some(segment) = recordings.segments.get(index) else {
                 continue;
             };
@@ -784,15 +786,6 @@ impl ExportAudioTrack {
         }
     }
 
-    fn start_read_ahead(&mut self, end: Option<u64>) -> Result<(), ExportAudioError> {
-        self.source
-            .start_read_ahead(end)
-            .map_err(|error| ExportAudioError::Worker {
-                source_index: self.source_index,
-                message: error.to_string(),
-            })
-    }
-
     fn offset(&self, offsets: &ClipOffsets) -> isize {
         let offset = if self.mic {
             offsets.mic
@@ -819,7 +812,7 @@ impl ExportAudioTrack {
         self.source_start = retained_start;
         while self.eof.is_none() && self.source.position() < end as u64 {
             if let Some(last) = self.prefetch_through.take() {
-                self.start_read_ahead(Some(last))?;
+                self.source.start_read_ahead(Some(last));
             }
             let wanted = (end as u64 - self.source.position()).min(12_000) as usize;
             match self
@@ -2517,7 +2510,7 @@ mod tests {
                 let (mut reference, mut candidate) = fixture(&paths, &data);
                 if prefetch {
                     for track in candidate.sources.tracks.iter_mut().flatten() {
-                        track.start_read_ahead(None).unwrap();
+                        track.source.start_read_ahead(None);
                     }
                 }
                 reference = reference
@@ -2811,9 +2804,16 @@ mod tests {
         let abort = Arc::new(AtomicBool::new(false));
         for plan in [None, Some(76_000)] {
             let mut track = ExportAudioTrack::open(&path, 0, true, 0.0, &user, &abort).unwrap();
-            track.start_read_ahead(plan).unwrap();
+            if plan.is_some() {
+                track.prefetch_through = plan;
+                track.prepare(0, 0, 0).unwrap();
+                assert_eq!(track.prefetch_through, plan);
+            } else {
+                track.source.start_read_ahead(None);
+            }
             for (start, end) in [(7, 15), (23_977, 24_123), (71_998, 75_001)] {
                 track.prepare(start, end, 0).unwrap();
+                assert_eq!(track.prefetch_through, None);
                 assert_eq!(
                     track.samples,
                     full.samples()[start as usize * 2..end as usize * 2]
@@ -2836,7 +2836,7 @@ mod tests {
         let abort = Arc::new(AtomicBool::new(false));
         for cancel in [false, true] {
             let mut track = ExportAudioTrack::open(&path, 0, true, 0.0, &user, &abort).unwrap();
-            track.start_read_ahead(None).unwrap();
+            track.source.start_read_ahead(None);
             track.prepare(0, 1, 0).unwrap();
             if cancel {
                 user.store(true, Ordering::Relaxed);

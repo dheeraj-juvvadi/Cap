@@ -409,6 +409,7 @@ impl AudioStream {
         let direct = match &mut self.decoder {
             Decoder::Inline(direct) => direct,
             Decoder::Buffered(reader) => {
+                self.pending = Vec::new();
                 match reader.next(self.position)? {
                     Some(samples) => self.pending = samples,
                     None => self.phase = Phase::Complete,
@@ -764,7 +765,7 @@ mod tests {
             assert_eq!(actual.validate_to_end().unwrap_err(), expected);
             assert_eq!(actual.read_chunk(1).unwrap_err(), expected);
             let mut buffered = open();
-            buffered.start_read_ahead(Some(24_000)).unwrap();
+            buffered.start_read_ahead(Some(24_000));
             assert_eq!(buffered.validate_to_end().unwrap_err(), expected);
             assert_eq!(buffered.position(), reference.position());
             assert_eq!(buffered.read_chunk(1).unwrap_err(), expected);
@@ -776,7 +777,7 @@ mod tests {
     fn read_ahead_does_not_report_the_trim_boundary_as_eof() {
         let file = pcm_wav(48_000, 2, 144_007);
         let mut stream = AudioStream::open(file.path(), Arc::default()).unwrap();
-        stream.start_read_ahead(Some(76_000)).unwrap();
+        stream.start_read_ahead(Some(76_000));
         for _ in 0..2 {
             let ChunkRead::Chunk(chunk) = stream.read_chunk(48_000).unwrap() else {
                 panic!("unexpected early EOF");
@@ -797,7 +798,7 @@ mod tests {
         let mut stream =
             AudioStream::open_with_abort(file.path(), user.clone(), abort.clone()).unwrap();
         let cancellation = stream.cancellation.clone();
-        stream.start_read_ahead(Some(1)).unwrap();
+        stream.start_read_ahead(Some(1));
         assert!(matches!(stream.read_chunk(1).unwrap(), ChunkRead::Chunk(_)));
         drop(stream);
         assert!(cancellation.is_cancelled());

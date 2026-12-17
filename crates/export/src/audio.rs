@@ -175,7 +175,7 @@ pub async fn export_audio(
             let mut preparation =
                 ExportAudioPreparation::open(&recording, &studio, user_cancel, source_abort)?;
             if has_music {
-                preparation.start_read_ahead()?;
+                preparation.start_read_ahead();
             }
             Ok::<_, ExportAudioError>(preparation)
         });

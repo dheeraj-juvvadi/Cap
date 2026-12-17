@@ -1,32 +1,31 @@
-name: Test music export, reader shutdown and desktop integration
+name: Verify complete Windows exports with bounded music read-ahead
 on:
   push:
     branches: [perf-lab/music-win-dec17]
 permissions:
   contents: read
 jobs:
-  verify:
-    name: '${{ matrix.os }} · audio and MP4 tests'
+  compile:
+    name: '${{ matrix.os }} · build release binaries'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 55
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: aarch64-apple-darwin
-          - os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
           - os: windows-2025
             target: x86_64-pc-windows-msvc
     env:
+      PROFILE: release
+      CANDIDATE_SHA: 1eab7fef0a4d67a7c4392465ba4ce2a8aa14d956
+      OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
-      RUST_MIN_STACK: 16777216
-      BASE_SHA: b761d3c7076e57027b183cdd51c34b68fb14ef15
+      BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
     defaults:
       run:
         shell: bash
@@ -41,7 +40,7 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-tests-llvm18-dec15' || 'cap-resident-tests-dec15' }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-release' || 'cap-resident-optimized-dec15' }}
           save-cache: 'true'
           cache-on-failure: 'true'
       - name: Install native media libraries
@@ -51,8 +50,7 @@ jobs:
             echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
           fi
           rustc -vV
-          git rev-parse HEAD "$BASE_SHA"
-          git diff --exit-code "$BASE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
+          git rev-parse HEAD
       - name: Use libclang 18 for the FFmpeg 7.1 headers
         if: runner.os == 'Windows'
         shell: pwsh
@@ -64,62 +62,71 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Install a decoder for independent output comparisons
-        run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
-            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
-          fi
-      - name: Check project formatting
-        run: cargo fmt --all -- --check
-      - name: Check production crates and all Clippy targets
-        run: |
-          cargo check --locked -p cap-audio -p cap-export -p cap-editor
-          cargo clippy --locked -p cap-audio -p cap-export -p cap-editor --all-targets --no-deps -- -D warnings
-      - name: Test decoding, editing and export
-        if: "!cancelled()"
-        run: |
-          cargo test --locked --no-fail-fast -p cap-audio -p cap-export -p cap-editor --lib -- --test-threads=1
-      - name: Test file handling and cancellation
-        if: "!cancelled()"
-        run: |
-          cargo test --locked -p cap-export --features test-hooks --test mp4_output_path -- --include-ignored --test-threads=1
-      - uses: actions/checkout@v4
+      - name: Build main, the reviewed PR and the new revision
+        run: bash scripts/perf-lab/run.sh build
+      - uses: actions/upload-artifact@v4
         with:
-          repository: CapSoftware/cap-performance-fixtures
-          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
-          path: performance-fixtures
-          persist-credentials: false
-      - name: Exercise Studio Sound against Cap's public reference microphone and both takes
-        if: "!cancelled()"
-        run: |
-          export CAP_STUDIO_SOUND_BENCH_RECORDING="$PWD/performance-fixtures/reference-recording.cap"
-          export CAP_STUDIO_SOUND_TEST_AUDIO="$CAP_STUDIO_SOUND_BENCH_RECORDING/content/segments/segment-0/audio-input.ogg"
-          cargo test --locked -p cap-editor --lib export_audio::tests::studio_sound_ -- --ignored --test-threads=1
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench/*.exe
+          retention-days: 1
+          if-no-files-found: error
 
-  desktop:
-    name: '${{ matrix.os }} · GPUI editor and overlay'
+  measure:
+    needs: compile
+    name: '${{ matrix.lane }} · matched release exports'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 80
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
           - os: windows-2025
-            target: x86_64-pc-windows-msvc
+            lane: audio-2025
+            cases: 'official-wav:24 official-mp3:12 dual-wav:6 speech-wav:6 cut-wav:6 cut-mp3:6 overlap-wav:6 tail-wav:6 plain-wav:12'
+            offset: 0
+            fps: 30
+          - os: windows-2022
+            lane: audio-2022
+            cases: 'official-wav:24 official-mp3:12 dual-wav:6 speech-wav:6 cut-wav:6 cut-mp3:6 overlap-wav:6 tail-wav:6 plain-wav:12'
+            offset: 3
+            fps: 30
+          - os: windows-2025
+            lane: cut-a
+            cases: 'trim-mp4:2'
+            offset: 0
+            fps: 30
+          - os: windows-2025
+            lane: cut-b
+            cases: 'trim-mp4:2'
+            offset: 2
+            fps: 30
+          - os: windows-2025
+            lane: cut-c
+            cases: 'trim-mp4:2'
+            offset: 4
+            fps: 30
+          - os: windows-2025
+            lane: reference
+            cases: 'official-mp4:2'
+            offset: 0
+            fps: 15
+          - os: windows-2025
+            lane: turbo
+            cases: 'trim-turbo:2'
+            offset: 4
+            fps: 30
     env:
-      CARGO_PROFILE_DEV_DEBUG: '0'
-      CARGO_INCREMENTAL: '0'
-      RUST_TARGET_TRIPLE: ${{ matrix.target }}
-      CARGO_TERM_COLOR: never
-      RUST_MIN_STACK: 16777216
-      BASE_SHA: b761d3c7076e57027b183cdd51c34b68fb14ef15
+      PROFILE: release
+      CANDIDATE_SHA: 1eab7fef0a4d67a7c4392465ba4ce2a8aa14d956
+      OLD_SHA: f69eb2aeb89cbb630b28e6036cb6e702c162d9ab
+      BASE_SHA: f23d7b34a7e2a1a0b3e613d4b195cf9fb19cc090
+      LANE: ${{ matrix.lane }}
+      ORDER_OFFSET: ${{ matrix.offset }}
+      BENCH_PLAN: ${{ matrix.cases }}
+      BENCH_HEIGHT: '360'
+      BENCH_FPS: ${{ matrix.fps }}
+      RUST_TARGET_TRIPLE: x86_64-pc-windows-msvc
     defaults:
       run:
         shell: bash
@@ -127,42 +134,34 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 64
-      - uses: ./.github/actions/install-desktop-deps
-        if: runner.os == 'Linux'
-      - run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt
-      - uses: ./.github/actions/setup-rust-cache
+      - uses: actions/checkout@v4
         with:
-          target: ${{ matrix.target }}
-          prefix-key: cap-resident-dec15-gpui-check
-          workspaces: apps/desktop-gpui -> target
-          save-cache: 'true'
-          cache-on-failure: 'true'
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench
       - name: Install native media libraries
-        run: |
-          node scripts/setup.js
-          if [[ "$RUNNER_OS" == "Linux" ]]; then
-            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
-          fi
-          rustc +1.95.0 -vV
-          git rev-parse HEAD "$BASE_SHA"
-          git diff --exit-code "$BASE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
-      - name: Use libclang 18 for the FFmpeg 7.1 headers
-        if: runner.os == 'Windows'
+        run: node scripts/setup.js
+      - name: Identify the display adapter and media libraries
         shell: pwsh
         run: |
-          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
-          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
-          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
-          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
-          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Prepare the patched GPUI dependency
+      - name: Rotate all three builds and compare decoded video, audio and timestamps
         run: |
-          node scripts/sync-desktop-versions.mjs
-          bash scripts/prepare-gpui-dependency.sh
-          df -h .
-      - name: Check the desktop binary in its standalone workspace
-        run: |
-          cargo +1.95.0 check --locked --manifest-path apps/desktop-gpui/Cargo.toml --target "$RUST_TARGET_TRIPLE" --bin cap-gpui
+          ffmpeg -version | sed -n '1p'
+          sha256sum "$RUNNER_TEMP"/bench/*.exe
+          bash scripts/perf-lab/run.sh measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.lane }}
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
+          retention-days: 30
