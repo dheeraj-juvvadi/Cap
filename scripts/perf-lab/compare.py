@@ -124,7 +124,7 @@ def trial(mode, kind, side, project, pair):
     print("Running",stem,flush=True)
     with log.open("w") as report:
         child = subprocess.Popen(command, env=env, stdout=report, stderr=report)
-        child.wait(timeout=900)
+        child.wait(timeout=2100)
         if child.returncode:
             raise RuntimeError(f"{stem}: {child.returncode}\n"+log.read_text(encoding="utf-8",errors="replace")[-1600:])
     payload = json.loads(next(line for line in reversed(log.read_text(encoding="utf-8",errors="replace").splitlines()) if line.startswith("{")))

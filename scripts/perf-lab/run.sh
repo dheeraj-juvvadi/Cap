@@ -11,28 +11,23 @@ fi
 export PYTHONUTF8=1
 if [[ "${1:-all}" != measure ]]; then
 ffmpeg -version | sed -n '1p'
-rustc -Vv
+rustc +1.95.0 -Vv
 git rev-parse HEAD "$BASE_SHA" "$OLD_SHA" "$CANDIDATE_SHA"
 git diff --exit-code "$CANDIDATE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
+git diff --exit-code -- crates
 paths=()
 while IFS= read -r path; do paths+=("$path"); done < <(git diff --name-only "$BASE_SHA" HEAD -- crates)
 test "${#paths[@]}" -gt 0
-src=crates/export/examples/music-export.rs
+src=apps/desktop-gpui/examples/music-export.rs
 test ! -e "$src"
 cp "$lab/music-export.rs" "$src"
-args=()
-folder=debug
-if [[ "$PROFILE" == release ]]; then args+=(--release); folder=release; fi
 sides=(before original after)
 for side in "${sides[@]}"; do
   if [[ $side == before ]]; then rev="$BASE_SHA"; elif [[ $side == original ]]; then rev="$OLD_SHA"; else rev=HEAD; fi
   git restore --source="$rev" -- "${paths[@]}"
-  if [[ "$RUNNER_OS" == Windows ]]; then
-    MSYS_NO_PATHCONV=1 cargo rustc "${args[@]}" --locked -p cap-export --example music-export -- -C link-arg=/STACK:16777216
-  else
-    cargo build "${args[@]}" --locked -p cap-export --example music-export
-  fi
-  cp "target/$folder/examples/music-export$suffix" "$work/bench/$side$suffix"
+  git diff --exit-code "$rev" -- crates
+  (cd apps/desktop-gpui && MSYS_NO_PATHCONV=1 cargo +1.95.0 rustc --target "$RUST_TARGET_TRIPLE" --locked --release --example music-export -- -C link-arg=/STACK:16777216)
+  cp "apps/desktop-gpui/target/$RUST_TARGET_TRIPLE/release/examples/music-export$suffix" "$work/bench/$side$suffix"
   shasum -a 256 "$work/bench/$side$suffix" 2>/dev/null || sha256sum "$work/bench/$side$suffix"
 done
 git diff --exit-code -- crates
