@@ -1,30 +1,39 @@
-name: Check MP4 audio windows and early recording reads
+name: Compare MP4 rendering and decoded output with reusable audio windows
 on:
   push:
     branches: [perf-lab/music-win-dec17]
 permissions:
   contents: read
 jobs:
-  verify:
-    name: '${{ matrix.os }} · audio and MP4 tests'
+  compile:
+    name: '${{ matrix.os }} · build ${{ matrix.side }}'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 55
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            target: aarch64-apple-darwin
-          - os: windows-2022
+          - os: windows-2025
             target: x86_64-pc-windows-msvc
+            side: before
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            side: original
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            side: after
     env:
+      BENCH_SIDE: ${{ matrix.side }}
+      PROFILE: release
+      CANDIDATE_SHA: cd7283428a3b0282e1f61c952a4a2596868bc651
+      OLD_SHA: 6b817bf32a1f5776c811d4a060b38306741dd8ee
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
       CARGO_PROFILE_DEV_DEBUG: '0'
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
-      RUST_MIN_STACK: 16777216
-      BASE_SHA: cd7283428a3b0282e1f61c952a4a2596868bc651
+      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
     defaults:
       run:
         shell: bash
@@ -39,8 +48,8 @@ jobs:
       - uses: ./.github/actions/setup-rust-cache
         with:
           target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-tests-llvm18-dec15' || 'cap-resident-tests-dec15' }}
-          save-cache: 'true'
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-release' || 'cap-resident-optimized-dec15' }}
+          save-cache: 'false'
           cache-on-failure: 'true'
       - name: Install native media libraries
         run: |
@@ -49,8 +58,7 @@ jobs:
             echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
           fi
           rustc -vV
-          git rev-parse HEAD "$BASE_SHA"
-          git diff --exit-code "$BASE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
+          git rev-parse HEAD
       - name: Use libclang 18 for the FFmpeg 7.1 headers
         if: runner.os == 'Windows'
         shell: pwsh
@@ -62,23 +70,85 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Install a decoder for independent output comparisons
+      - name: Build main, the reviewed PR and the new revision
+        run: bash scripts/perf-lab/run.sh build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ matrix.side }}
+          path: ${{ runner.temp }}/bench/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  measure:
+    needs: compile
+    name: '${{ matrix.lane }} · matched release exports'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            lane: cut
+            cases: 'small-mp4:2'
+            offset: 0
+            fps: 15
+            height: 360
+          - os: windows-2025
+            lane: overlap
+            cases: 'single-mp4:2'
+            offset: 3
+            fps: 15
+            height: 360
+    env:
+      PROFILE: release
+      CANDIDATE_SHA: cd7283428a3b0282e1f61c952a4a2596868bc651
+      OLD_SHA: 6b817bf32a1f5776c811d4a060b38306741dd8ee
+      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
+      LANE: ${{ matrix.lane }}
+      ORDER_OFFSET: ${{ matrix.offset }}
+      BENCH_PLAN: ${{ matrix.cases }}
+      BENCH_HEIGHT: ${{ matrix.height }}
+      BENCH_FPS: ${{ matrix.fps }}
+      RUST_TARGET_TRIPLE: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: benchmark-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/bench
+      - name: Install native media libraries
+        run: node scripts/setup.js
+      - name: Identify the display adapter and media libraries
+        shell: pwsh
         run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
-            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
-          fi
-      - name: Check the MP4 export crate
+          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Rotate all three builds and compare decoded video, audio and timestamps
         run: |
-          cargo fmt --all -- --check
-          cargo check --locked -p cap-audio -p cap-editor -p cap-export
-          cargo clippy --locked -p cap-audio -p cap-editor -p cap-export --lib --no-deps -- -D warnings
-      - name: Check MP4 export, cancellation and music on encoder retry
-        run: |
-          cargo test --locked -p cap-audio --lib streaming:: -- --test-threads=1
-          cargo test --locked -p cap-editor --lib export_audio::tests:: -- --test-threads=1
-          cargo test --locked -p cap-export --lib mp4:: -- --test-threads=1
-          cargo test --locked -p cap-export --features test-hooks --test mp4_output_path -- --include-ignored --test-threads=1
+          ffmpeg -version | sed -n '1p'
+          sha256sum "$RUNNER_TEMP"/bench/*.exe
+          bash scripts/perf-lab/run.sh measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.lane }}
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
+          retention-days: 30
+          if-no-files-found: error
