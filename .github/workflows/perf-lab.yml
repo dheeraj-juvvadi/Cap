@@ -1,5 +1,6 @@
 name: Measure MP4 rendering with a below-normal tail check on Windows
 on:
+  workflow_dispatch:
   push:
     branches: [perf-lab/music-win-dec18]
 permissions:
