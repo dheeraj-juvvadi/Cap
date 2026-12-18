@@ -110,6 +110,9 @@ impl AudioStream {
                     if tx.send(chunk).is_err()
                         || through.is_some_and(|end| decoder.position() >= end)
                     {
+                        // The mix already has every block it needs. Checking the
+                        // unused tail must not take CPU from the frames still rendering.
+                        lower_tail_validation_priority();
                         return decoder.validate_to_end();
                     }
                 }
@@ -136,6 +139,17 @@ impl AudioStream {
 }
 
 type Worker = thread::JoinHandle<Result<u64, AudioStreamError>>;
+
+fn lower_tail_validation_priority() {
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
+        };
+        // SAFETY: only changes the priority of the calling decode thread.
+        let _ = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL) };
+    }
+}
 
 struct ReadAhead {
     channels: u16,
