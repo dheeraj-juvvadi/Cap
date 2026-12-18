@@ -1,0 +1,252 @@
+name: Measure MP4 rendering with a below-normal tail check on Windows
+on:
+  push:
+    branches: [perf-lab/music-win-dec18]
+permissions:
+  contents: read
+jobs:
+  compile:
+    name: '${{ matrix.os }} · build release binaries'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    env:
+      PROFILE: release
+      CANDIDATE_SHA: ffcccbd44bfbb40da691974216474121feacf072
+      OLD_SHA: 6b817bf32a1f5776c811d4a060b38306741dd8ee
+      CARGO_PROFILE_DEV_OPT_LEVEL: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      RUST_TARGET_TRIPLE: ${{ matrix.target }}
+      CARGO_TERM_COLOR: never
+      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 96
+      - uses: ./.github/actions/install-desktop-deps
+        if: runner.os == 'Linux'
+      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ matrix.target }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-music-win17-release' || 'cap-resident-optimized-dec15' }}
+          save-cache: 'true'
+          cache-on-failure: 'true'
+      - name: Install native media libraries
+        run: |
+          node scripts/setup.js
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
+          fi
+          rustc -vV
+          git rev-parse HEAD
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Build main, the reviewed PR and the new revision
+        run: bash scripts/perf-lab/run.sh build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench/*.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  measure:
+    needs: compile
+    name: '${{ matrix.lane }} · matched release exports'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            lane: light-2022
+            cases: 'single-mp4:8 small-mp4:8'
+            offset: 3
+            fps: 15
+            height: 360
+          - os: windows-2025
+            lane: light
+            cases: 'single-mp4:8 small-mp4:8'
+            offset: 0
+            fps: 15
+            height: 360
+          - os: windows-2025
+            lane: turbo
+            cases: 'small-turbo:6'
+            offset: 2
+            fps: 15
+            height: 360
+          - os: windows-2022
+            lane: turbo-2022
+            cases: 'small-turbo:6'
+            offset: 1
+            fps: 15
+            height: 360
+    env:
+      PROFILE: release
+      CANDIDATE_SHA: ffcccbd44bfbb40da691974216474121feacf072
+      OLD_SHA: 6b817bf32a1f5776c811d4a060b38306741dd8ee
+      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
+      LANE: ${{ matrix.lane }}
+      ORDER_OFFSET: ${{ matrix.offset }}
+      BENCH_PLAN: ${{ matrix.cases }}
+      BENCH_HEIGHT: ${{ matrix.height }}
+      BENCH_FPS: ${{ matrix.fps }}
+      RUST_TARGET_TRIPLE: x86_64-pc-windows-msvc
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: benchmark-apps
+          path: ${{ runner.temp }}/bench
+      - name: Install native media libraries
+        run: node scripts/setup.js
+      - name: Identify the display adapter and media libraries
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Rotate all three builds and compare decoded video, audio and timestamps
+        run: |
+          ffmpeg -version | sed -n '1p'
+          sha256sum "$RUNNER_TEMP"/bench/*.exe
+          bash scripts/perf-lab/run.sh measure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.lane }}
+          path: |
+            ${{ runner.temp }}/results/*.jsonl
+            ${{ runner.temp }}/results/*.json
+          retention-days: 30
+          if-no-files-found: error
+
+  verify:
+    name: '${{ matrix.os }} · audio and MP4 tests'
+    if: github.repository == 'dheeraj-juvvadi/Cap'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+      RUST_TARGET_TRIPLE: ${{ matrix.target }}
+      CARGO_TERM_COLOR: never
+      RUST_MIN_STACK: 16777216
+      BASE_SHA: ffcccbd44bfbb40da691974216474121feacf072
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 96
+      - uses: ./.github/actions/install-desktop-deps
+        if: runner.os == 'Linux'
+      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
+      - uses: ./.github/actions/setup-rust-cache
+        with:
+          target: ${{ matrix.target }}
+          prefix-key: ${{ runner.os == 'Windows' && 'cap-resident-tests-llvm18-dec15' || 'cap-resident-tests-dec15' }}
+          save-cache: 'true'
+          cache-on-failure: 'true'
+      - name: Install native media libraries
+        run: |
+          node scripts/setup.js
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
+          fi
+          rustc -vV
+          git rev-parse HEAD "$BASE_SHA"
+          git diff --exit-code "$BASE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
+      - name: Use libclang 18 for the FFmpeg 7.1 headers
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --no-deps --disable-pip-version-check --target "$env:RUNNER_TEMP/llvm" libclang==18.1.1
+          $lib = Get-Item "$env:RUNNER_TEMP/llvm/clang/native/libclang.dll"
+          "LIBCLANG_PATH=$($lib.FullName)" >> $env:GITHUB_ENV
+          "BINDGEN_EXTRA_CLANG_ARGS=-std=c11" >> $env:GITHUB_ENV
+          "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
+          "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
+          "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
+      - name: Install a decoder for independent output comparisons
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
+          fi
+      - name: Check project formatting
+        run: cargo fmt --all -- --check
+      - name: Check production crates and all Clippy targets
+        run: |
+          cargo check --locked -p cap-audio -p cap-export -p cap-editor
+          cargo clippy --locked -p cap-audio -p cap-export -p cap-editor --all-targets --no-deps -- -D warnings
+      - name: Test decoding, editing and export
+        if: "!cancelled()"
+        run: |
+          cargo test --locked --no-fail-fast -p cap-audio -p cap-export -p cap-editor --lib -- --test-threads=1
+      - name: Test file handling and cancellation
+        if: "!cancelled()"
+        run: |
+          cargo test --locked -p cap-export --features test-hooks --test mp4_output_path -- --include-ignored --test-threads=1
+      - uses: actions/checkout@v4
+        if: "!cancelled()"
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - name: Exercise Studio Sound against Cap's public reference microphone and both takes
+        if: "!cancelled()"
+        run: |
+          project="$PWD/performance-fixtures/reference-recording.cap"
+          test -s "$project/content/segments/segment-0/audio-input.ogg"
+          if [[ "$RUNNER_OS" == Windows ]]; then project=$(cygpath -m "$project"); fi
+          export CAP_STUDIO_SOUND_BENCH_RECORDING="$project"
+          export CAP_STUDIO_SOUND_TEST_AUDIO="$CAP_STUDIO_SOUND_BENCH_RECORDING/content/segments/segment-0/audio-input.ogg"
+          cargo test --locked -p cap-editor --lib export_audio::tests::studio_sound_ -- --ignored --test-threads=1
