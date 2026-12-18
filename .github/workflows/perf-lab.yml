@@ -1,4 +1,4 @@
-name: Verify MP4 startup with and without music
+name: Check MP4 audio windows and early recording reads
 on:
   push:
     branches: [perf-lab/music-win-dec17]
@@ -24,7 +24,7 @@ jobs:
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
       RUST_MIN_STACK: 16777216
-      BASE_SHA: 6b817bf32a1f5776c811d4a060b38306741dd8ee
+      BASE_SHA: cd7283428a3b0282e1f61c952a4a2596868bc651
     defaults:
       run:
         shell: bash
@@ -74,9 +74,11 @@ jobs:
       - name: Check the MP4 export crate
         run: |
           cargo fmt --all -- --check
-          cargo check --locked -p cap-export
-          cargo clippy --locked -p cap-export --lib --no-deps -- -D warnings
+          cargo check --locked -p cap-audio -p cap-editor -p cap-export
+          cargo clippy --locked -p cap-audio -p cap-editor -p cap-export --lib --no-deps -- -D warnings
       - name: Check MP4 export, cancellation and music on encoder retry
         run: |
+          cargo test --locked -p cap-audio --lib streaming:: -- --test-threads=1
+          cargo test --locked -p cap-editor --lib export_audio::tests:: -- --test-threads=1
           cargo test --locked -p cap-export --lib mp4:: -- --test-threads=1
           cargo test --locked -p cap-export --features test-hooks --test mp4_output_path -- --include-ignored --test-threads=1
