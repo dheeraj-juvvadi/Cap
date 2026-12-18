@@ -12,11 +12,12 @@ export PYTHONUTF8=1
 if [[ "${1:-all}" != measure ]]; then
 ffmpeg -version | sed -n '1p'
 rustc -Vv
+for rev in "$BASE_SHA" "$OLD_SHA" "$CANDIDATE_SHA"; do
+  git cat-file -e "$rev^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 https://github.com/CapSoftware/Cap.git "$rev"
+done
 git rev-parse HEAD "$BASE_SHA" "$OLD_SHA" "$CANDIDATE_SHA"
 git diff --exit-code "$CANDIDATE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
-paths=()
-while IFS= read -r path; do paths+=("$path"); done < <(git diff --name-only "$BASE_SHA" HEAD -- crates)
-test "${#paths[@]}" -gt 0
+git diff --exit-code "$BASE_SHA" HEAD -- Cargo.toml Cargo.lock
 src=crates/export/examples/music-export.rs
 test ! -e "$src"
 cp "$lab/music-export.rs" "$src"
@@ -26,7 +27,7 @@ if [[ "$PROFILE" == release ]]; then args+=(--release); folder=release; fi
 sides=("$BENCH_SIDE")
 for side in "${sides[@]}"; do
   if [[ $side == before ]]; then rev="$BASE_SHA"; elif [[ $side == original ]]; then rev="$OLD_SHA"; else rev=HEAD; fi
-  git restore --source="$rev" -- "${paths[@]}"
+  git restore --source="$rev" --staged --worktree -- crates
   if [[ "$RUNNER_OS" == Windows ]]; then
     MSYS_NO_PATHCONV=1 cargo rustc "${args[@]}" --locked -p cap-export --example music-export -- -C link-arg=/STACK:16777216
   else

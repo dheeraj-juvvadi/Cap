@@ -1,5 +1,6 @@
 name: Compare MP4 rendering and decoded output with reusable audio windows
 on:
+  workflow_dispatch:
   push:
     branches: [perf-lab/music-win-dec17]
 permissions:
@@ -33,7 +34,7 @@ jobs:
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
-      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
+      BASE_SHA: 5cd51f2942006d5ee1a80cc916cc9d884545b0d5
     defaults:
       run:
         shell: bash
@@ -41,7 +42,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 96
+          fetch-depth: 8
       - uses: ./.github/actions/install-desktop-deps
         if: runner.os == 'Linux'
       - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
@@ -91,21 +92,21 @@ jobs:
         include:
           - os: windows-2022
             lane: cut
-            cases: 'small-mp4:2'
+            cases: 'small-mp4:6 single-mp4:6'
             offset: 0
             fps: 15
             height: 360
           - os: windows-2025
-            lane: overlap
-            cases: 'single-mp4:2'
+            lane: recording
+            cases: 'official-mp4:6'
             offset: 3
-            fps: 15
-            height: 360
+            fps: 30
+            height: 720
     env:
       PROFILE: release
       CANDIDATE_SHA: cd7283428a3b0282e1f61c952a4a2596868bc651
       OLD_SHA: 6b817bf32a1f5776c811d4a060b38306741dd8ee
-      BASE_SHA: 1ffb28ab4b0121ad0495eab91bd667daaf1bb176
+      BASE_SHA: 5cd51f2942006d5ee1a80cc916cc9d884545b0d5
       LANE: ${{ matrix.lane }}
       ORDER_OFFSET: ${{ matrix.offset }}
       BENCH_PLAN: ${{ matrix.cases }}
