@@ -1,0 +1,124 @@
+{
+  "repository": "dheeraj-juvvadi/Cap",
+  "workflow": "16f860b9cec98c08b698bf3463dccd6fa4734161",
+  "url": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/50067866077",
+  "workflow_url": "https://github.com/dheeraj-juvvadi/Cap/blob/16f860b9cec98c08b698bf3463dccd6fa4734161/.github/workflows/perf-lab.yml",
+  "reference": "75c8ed2ed92da26685c3b3590644b54c2460e55e",
+  "jobs": [
+    {
+      "name": "windows-2025 \u00b7 build release binaries",
+      "id": 154355253842,
+      "url": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/50067866077/job/154355253842",
+      "conclusion": "success",
+      "start": "2026-12-17T13:48:32.8546647Z",
+      "end": "2026-12-17T14:48:12.8162322Z",
+      "steps": [
+        [
+          "Prepare the desktop build with Cap's GPUI patches",
+          "success"
+        ],
+        [
+          "Build main, the reviewed PR and the new revision",
+          "success"
+        ],
+        [
+          "Verify the full desktop app links against the same production sources",
+          "success"
+        ]
+      ],
+      "selected_log_lines": [
+        "2026-12-17T13:48:48.8428356Z 16f860b9cec98c08b698bf3463dccd6fa4734161",
+        "2026-12-17T13:49:39.1572790Z rustc 1.95.0 (59807616e 2026-04-14)",
+        "2026-12-17T13:49:39.1979873Z 16f860b9cec98c08b698bf3463dccd6fa4734161",
+        "2026-12-17T13:49:53.7081632Z rustc 1.95.0 (59807616e 2026-04-14)",
+        "2026-12-17T13:49:53.7438432Z 16f860b9cec98c08b698bf3463dccd6fa4734161",
+        "2026-12-17T13:49:53.7439066Z 1ffb28ab4b0121ad0495eab91bd667daaf1bb176",
+        "2026-12-17T13:49:53.7439684Z 6e3e8bdadb5fc187fb988638eaf033fb2ccd7ce0",
+        "2026-12-17T13:49:53.7440202Z 4644f969f590937b741f189b4638f98f918effd4",
+        "2026-12-17T14:07:12.4469326Z     Finished `release` profile [optimized] target(s) in 17m 17s",
+        "2026-12-17T14:07:12.8922037Z \\e2b0dc798729ff9d4192a5fc3585eb930556d19558dbb01a33cdeefb794324b0 *D:\\\\a\\\\_temp/bench/before.exe",
+        "2026-12-17T14:10:58.7308711Z     Finished `release` profile [optimized] target(s) in 3m 45s",
+        "2026-12-17T14:10:59.0596028Z \\4eb0648750c58e0a8aa5da995f7998290525b0e0dfca93768a6a79523d909e27 *D:\\\\a\\\\_temp/bench/original.exe",
+        "2026-12-17T14:14:38.6436201Z     Finished `release` profile [optimized] target(s) in 3m 39s",
+        "2026-12-17T14:14:38.8868824Z \\422559231a35a5c9ecd6136500ac50f2b3df03537626f288b642ecd8bdfb62ba *D:\\\\a\\\\_temp/bench/after.exe",
+        "2026-12-17T14:14:42.8923440Z cargo +1.95.0 build --release --locked --target \"$RUST_TARGET_TRIPLE\" --bin cap-gpui",
+        "2026-12-17T14:46:17.9767123Z     Finished `release` profile [optimized] target(s) in 31m 35s"
+      ]
+    },
+    {
+      "name": "desktop-cut \u00b7 matched release exports",
+      "id": 154398187866,
+      "url": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/50067866077/job/154398187866",
+      "conclusion": "success",
+      "start": "2026-12-17T14:48:18.3555909Z",
+      "end": "2026-12-17T17:20:07.1525565Z",
+      "steps": [
+        [
+          "Rotate all three builds and compare decoded video, audio and timestamps",
+          "success"
+        ]
+      ],
+      "artifact": {
+        "name": "results-desktop-cut",
+        "digest": "sha256:be753bc036d8471fb8ebdd113c77952c4926aca0de22ab42a89aaf8f3166249a",
+        "id": 17142632303,
+        "url": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/50067866077/artifacts/17142632303",
+        "expires_at": "2027-01-16T17:20:02Z"
+      },
+      "selected_log_lines": [
+        "2026-12-17T14:49:15.1706273Z Microsoft Hyper-V Video 10.0.26100.1150",
+        "2026-12-17T14:49:20.5046131Z Running trim-mp4-0-after",
+        "2026-12-17T15:06:33.3064811Z Running trim-mp4-0-original",
+        "2026-12-17T15:23:14.2119978Z Running trim-mp4-0-before",
+        "2026-12-17T15:39:56.3856175Z Running trim-mp4-1-before",
+        "2026-12-17T15:56:20.6464582Z Running trim-mp4-1-original",
+        "2026-12-17T16:13:03.6050896Z Running trim-mp4-1-after",
+        "2026-12-17T16:30:22.5439012Z Running trim-mp4-2-before",
+        "2026-12-17T16:47:14.7606101Z Running trim-mp4-2-after",
+        "2026-12-17T17:04:04.1288525Z Running trim-mp4-2-original",
+        "2026-12-17T17:20:00.6310991Z trim-mp4 medians before / original / after {\"peak_mib\": [875.734375, 563.921875, 564.81640625], \"cpu_ms\": [1631914.0625, 1613390.625, 1624335.9375], \"duration_ms\": [994409.4265000001, 975912.068, 1020347.1175], \"prepare_ms\": [1209.6125000000002, 123.5205, 100.587], \"first_progress_ms\": [2631.547, 1522.955, 1532.8600000000001], \"render_ms\": [993199.803, 975788.5375000001, 1020246.522], \"startup_ms\": [1421.9234999999999, 1399.4245, 1432.2645], \"frame_span_ms\": [991652.7605000001, 974304.4005, 1018729.9145], \"finish_ms\": [125.119, 84.7125, 84.34299999999999], \"render_cpu_ms\": [1630625.0, 1613226.5625, 1624203.125]}"
+      ]
+    },
+    {
+      "name": "desktop-studio \u00b7 matched release exports",
+      "id": 154398187934,
+      "url": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/50067866077/job/154398187934",
+      "conclusion": "success",
+      "start": "2026-12-17T14:48:17.5063225Z",
+      "end": "2026-12-17T15:56:27.5960741Z",
+      "steps": [
+        [
+          "Rotate all three builds and compare decoded video, audio and timestamps",
+          "success"
+        ]
+      ],
+      "artifact": {
+        "name": "results-desktop-studio",
+        "digest": "sha256:01dca4ebb1b896d4b323a1ba48635df7f8497342504d66bf208643d1e97f7ef3",
+        "id": 17136105723,
+        "url": "https://github.com/dheeraj-juvvadi/Cap/actions/runs/50067866077/artifacts/17136105723",
+        "expires_at": "2027-01-16T15:56:23Z"
+      },
+      "selected_log_lines": [
+        "2026-12-17T14:49:17.5344508Z Microsoft Hyper-V Video 10.0.26100.1150",
+        "2026-12-17T14:49:21.5490064Z Running official-mp4-0-original",
+        "2026-12-17T14:56:55.8546332Z Running official-mp4-0-after",
+        "2026-12-17T15:04:27.9511838Z Running official-mp4-0-before",
+        "2026-12-17T15:11:50.1571967Z Running official-mp4-1-after",
+        "2026-12-17T15:19:14.8256937Z Running official-mp4-1-before",
+        "2026-12-17T15:26:35.5438117Z Running official-mp4-1-original",
+        "2026-12-17T15:33:58.5752500Z Running official-mp4-2-after",
+        "2026-12-17T15:41:18.6036916Z Running official-mp4-2-original",
+        "2026-12-17T15:49:00.0344764Z Running official-mp4-2-before",
+        "2026-12-17T15:56:22.8423312Z official-mp4 medians before / original / after {\"peak_mib\": [794.40234375, 781.1875, 776.4765625], \"cpu_ms\": [1589359.375, 1584750.0, 1586882.8125], \"duration_ms\": [434102.254, 444640.833, 434596.9585], \"prepare_ms\": [217.142, 209.98399999999998, 201.1755], \"first_progress_ms\": [1727.7530000000002, 1772.292, 1657.395], \"render_ms\": [433884.52150000003, 444430.244, 434395.184], \"startup_ms\": [1510.0205, 1561.703, 1455.6205], \"frame_span_ms\": [432271.826, 442766.731, 432838.677], \"finish_ms\": [102.67500000000001, 101.81, 100.8865], \"render_cpu_ms\": [1588718.75, 1584203.125, 1586367.1875]}"
+      ]
+    }
+  ],
+  "labels": {
+    "before": "main as of 1ffb28ab4",
+    "original": "earlier PR at 6e3e8bdad",
+    "after": "candidate as of 4644f969f"
+  },
+  "scope": "Windows 2025 x86_64-pc-windows-msvc, Rust 1.95.0 release in the desktop workspace. Each revision ran through the export example. Only the candidate was also compiled as the full GPUI executable. Both MP4 fixtures contain music. This historical run predates cdc7eb3d7.",
+  "method": "Each fixture used three triplets. Pair 0 is warm-up, pairs 1 and 2 form the timing medians. Time fields are milliseconds and peak process working set is MiB. SHA-256 values for audio and video refer to decoded FFmpeg framemd5 reports, including timing. Within each project all nine hashes for each stream matched, including warm-ups."
+}
