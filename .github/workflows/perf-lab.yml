@@ -1,19 +1,27 @@
 name: Verify Cap MP4 audio, retries and overwrites in release mode
 on:
   workflow_dispatch:
+    inputs:
+      suite:
+        description: Release checks
+        type: choice
+        options: [all, integration, desktop]
+        default: all
   push:
     branches: [perf-lab/release-mp4-5530]
 permissions:
   contents: read
 jobs:
-  verify:
-    name: '${{ matrix.os }} · audio and MP4 tests'
+  release:
+    name: '${{ matrix.os }} · ${{ matrix.suite }}'
     if: github.repository == 'dheeraj-juvvadi/Cap'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
+        os: [macos-15, windows-2025]
+        suite: ${{ fromJSON((inputs.suite == 'integration' && '["integration"]') || (inputs.suite == 'desktop' && '["desktop"]') || '["integration","desktop"]') }}
         include:
           - os: macos-15
             target: aarch64-apple-darwin
@@ -24,35 +32,31 @@ jobs:
       CARGO_INCREMENTAL: '0'
       RUST_TARGET_TRIPLE: ${{ matrix.target }}
       CARGO_TERM_COLOR: never
-      RUST_MIN_STACK: 16777216
+      CARGO_BUILD_JOBS: '3'
       BASE_SHA: afce31ffd892e5f83ed4af2a5865eee6ad6c20d7
       CANDIDATE_SHA: cdc7eb3d704201fdc3947c1dc282b76a17ed0493
     defaults:
       run:
         shell: bash
     steps:
+      - name: Require GitHub-hosted hardware
+        run: test "${{ runner.environment }}" = github-hosted
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 96
-      - uses: ./.github/actions/install-desktop-deps
-        if: runner.os == 'Linux'
-      - run: rustup toolchain install 1.88.0 --profile minimal --component rustfmt,clippy
-      - uses: ./.github/actions/setup-rust-cache
-        with:
-          target: ${{ matrix.target }}
-          prefix-key: ${{ runner.os == 'Windows' && 'cap-release-audio-win' || 'cap-release-audio-macos' }}
-          save-cache: 'true'
-          cache-on-failure: 'true'
-      - name: Install native media libraries
+      - name: Install workspace toolchains
+        run: |
+          rustup toolchain install 1.88.0 --profile minimal --component rustfmt
+          if [[ "${{ matrix.suite }}" == desktop ]]; then
+            rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          fi
+      - name: Prepare native media libraries
         run: |
           node scripts/setup.js
-          if [[ "$RUNNER_OS" == "Linux" ]]; then
-            echo "LD_LIBRARY_PATH=$PWD/target/native-deps/lib:$PWD/target/debug" >> "$GITHUB_ENV"
-          fi
-          rustc -vV
-          git rev-parse HEAD "$BASE_SHA"
-          git diff --exit-code "$CANDIDATE_SHA" HEAD -- crates apps/desktop-gpui Cargo.toml Cargo.lock
+          git diff --exit-code "$CANDIDATE_SHA" HEAD -- crates apps Cargo.toml Cargo.lock
+          git diff --check "$BASE_SHA" "$CANDIDATE_SHA"
+          git rev-parse "$BASE_SHA" "$CANDIDATE_SHA"
       - name: Use libclang 18 for the FFmpeg 7.1 headers
         if: runner.os == 'Windows'
         shell: pwsh
@@ -64,22 +68,20 @@ jobs:
           "CARGO_BUILD_JOBS=3" >> $env:GITHUB_ENV
           "$env:GITHUB_WORKSPACE\target\ffmpeg\bin" >> $env:GITHUB_PATH
           "PATH=$env:GITHUB_WORKSPACE\target\debug;$env:PATH" >> $env:GITHUB_ENV
-      - name: Install a decoder for independent output comparisons
+      - name: Check media tools and release scripts
         run: |
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y ffmpeg mesa-vulkan-drivers libvulkan1
-            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          elif [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg > /dev/null; then
+          if [[ "$RUNNER_OS" == macOS ]] && ! command -v ffmpeg >/dev/null; then
             HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg
           fi
-      - name: Identify the impacted desktop checks
-        run: python3 scripts/proof/impact.py --base "$BASE_SHA" --head "$CANDIDATE_SHA"
-      - name: Check the MP4 export crate
-        run: |
+          ffmpeg -version | sed -n '1p'
+          bash -n scripts/perf-lab/release/build.sh
+          python3 -m py_compile scripts/perf-lab/release/compare.py
+          python3 scripts/proof/impact.py --base "$BASE_SHA" --head "$CANDIDATE_SHA"
           cargo fmt --all -- --check
-          git diff --check "$BASE_SHA" "$CANDIDATE_SHA"
-      - name: Exercise all MP4 output paths including mixer parity and replacement
+      - name: Exercise all nine MP4 cases in release mode
+        if: matrix.suite == 'integration'
+        env:
+          RUST_MIN_STACK: '16777216'
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == macOS ]]; then
@@ -89,3 +91,30 @@ jobs:
           export CAP_GPUI_APP_DATA_DIR="$RUNNER_TEMP/profile"
           cargo test --release --locked -p cap-export --features test-hooks --test mp4_output_path -- --include-ignored --test-threads=1 | tee "$RUNNER_TEMP/tests.txt"
           grep -F 'test result: ok. 9 passed; 0 failed; 0 ignored' "$RUNNER_TEMP/tests.txt"
+      - name: Fetch the pinned two-take fixture
+        if: matrix.suite == 'desktop'
+        uses: actions/checkout@v4
+        with:
+          repository: CapSoftware/cap-performance-fixtures
+          ref: 75c8ed2ed92da26685c3b3590644b54c2460e55e
+          path: performance-fixtures
+          persist-credentials: false
+      - name: Build the release driver for the merge base and PR
+        if: matrix.suite == 'desktop'
+        env:
+          LAB_RUNNER_TYPE: ${{ runner.environment }}
+        run: bash scripts/perf-lab/release/build.sh
+      - name: Compare release exports on the same host
+        if: matrix.suite == 'desktop'
+        env:
+          LAB_RUNNER_TYPE: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+        run: python3 -u scripts/perf-lab/release/compare.py
+      - name: Preserve measurements and packet digests
+        if: always() && matrix.suite == 'desktop'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-release-${{ matrix.os }}
+          path: ${{ runner.temp }}/desktop/results/*.jsonl
+          retention-days: 30
+          if-no-files-found: warn
